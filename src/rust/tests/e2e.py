@@ -199,7 +199,7 @@ def database(args, temp):
             sql_fixture.remove(directory)
 
 
-def run_rust_tests(fixture, temp, port):
+def run_rust_tests(fixture, temp, port, *, ignored_only=False):
     # Exercise resx access separately from Orchestrator role lookup.
     catalog_dir = temp / "catalog-sql"
     sql_fixture.create(catalog_dir, fixture["source"], fixture["container"], port)
@@ -208,7 +208,8 @@ def run_rust_tests(fixture, temp, port):
         env = {**os.environ, "ORCHESTRATOR_TEST_SQL": fixture["connection"],
                "UIPATH_RUST_IDENTITY_TEST_SQL": fixture["connection"],
                "CATALOG_TEST_DB": catalog["connection"], "CATALOG_TEST_ORCHESTRATOR_DB": fixture["connection"]}
-        subprocess.run(["cargo", "test", "--workspace", "--locked", "--", "--include-ignored", "--test-threads=1"],
+        selection = "--ignored" if ignored_only else "--include-ignored"
+        subprocess.run(["cargo", "test", "--workspace", "--locked", "--", selection, "--test-threads=1"],
                        cwd=ROOT, env=env, check=True)
     finally:
         sql_fixture.remove(catalog_dir)

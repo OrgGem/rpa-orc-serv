@@ -1,6 +1,6 @@
 //! Access to the original 23.4 SQL Server tables. No schema is created or changed here.
 
-use orchestrator_sql::{Database, tiberius::Row};
+use orchestrator_sql::{Connection, Database, tiberius::Row};
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -186,6 +186,18 @@ impl SqlJobStore {
         folder: i64,
         value: &Value,
     ) -> Result<Vec<Value>, JobError> {
+        let mut db = self.0.connect().await?;
+        Self::start_jobs_on(&mut db, tenant, folder, value, None).await
+    }
+
+    /// The scheduler holds its schedule lock on this connection until admission commits.
+    pub async fn start_jobs_on(
+        db: &mut Connection,
+        tenant: &str,
+        folder: i64,
+        value: &Value,
+        schedule: Option<(i64, i32)>,
+    ) -> Result<Vec<Value>, JobError> {
         let info = StartInfo::parse(value)?;
         let batch = info
             .batch_execution_key
@@ -197,7 +209,6 @@ impl SqlJobStore {
             JobPriority::Normal => 0,
             JobPriority::High => 1,
         });
-        let mut db = self.0.connect().await?;
         let sql = format!(
             "{} SET @payload=(SELECT {JOB_COLUMNS} {FROM_JOBS} AND j.Id IN (SELECT Id FROM @created)
                ORDER BY j.Id FOR JSON PATH, INCLUDE_NULL_VALUES);
@@ -219,6 +230,8 @@ impl SqlJobStore {
                     &info.input_arguments.as_deref(),
                     &info.reference.as_deref(),
                     &info.resume_on_same_context,
+                    &schedule.map(|(id, _)| id),
+                    &schedule.map_or(0, |(_, source)| source),
                 ],
             )
             .await?
@@ -231,8 +244,71 @@ impl SqlJobStore {
             Some(2) => Err(JobError::Unsupported(
                 "this release configuration for unattended job admission".into(),
             )),
+            Some(3) => Err(JobError::Invalid(
+                "Combined InputArguments exceed 10000 characters.".into(),
+            )),
             _ => Err(JobError::InvalidRecord),
         }
+    }
+
+    pub async fn restart_job(
+        &self,
+        tenant: &str,
+        folder: i64,
+        id: i64,
+    ) -> Result<Value, JobError> {
+        let mut db = self.0.connect().await?;
+        let row = db
+            .query(
+                "SELECT j.State, r.[Key] AS ReleaseKey, j.InputArguments, j.JobPriority,
+                        j.SpecificPriorityValue, j.Reference, j.ResumeOnSameContext
+                 FROM dbo.Jobs j
+                 JOIN dbo.Tenants t ON t.Id = j.TenantId AND t.[Key] = @P1 AND t.IsActive = 1 AND t.IsDeleted = 0
+                 JOIN dbo.Releases r ON r.Id = j.ReleaseId AND r.TenantId = j.TenantId AND r.IsDeleted = 0
+                 WHERE j.OrganizationUnitId = @P2 AND j.Id = @P3 AND j.IsDeleted = 0",
+                &[&tenant, &folder, &id],
+            )
+            .await?
+            .into_row()
+            .await?
+            .ok_or(JobError::NotFound)?;
+        let raw_state = row.try_get::<i32, _>("State")?.ok_or(JobError::InvalidRecord)?;
+        if !matches!(raw_state, 4..=6) {
+            let state = *JobState::ALL
+                .get(raw_state as usize)
+                .ok_or(JobError::InvalidRecord)?;
+            return Err(JobError::InvalidState {
+                state,
+                strategy: StopStrategy::SoftStop,
+            });
+        }
+        let release_key: Uuid = row
+            .try_get("ReleaseKey")?
+            .ok_or(JobError::InvalidRecord)?;
+        let mut info = serde_json::json!({
+            "ReleaseKey": release_key,
+            "Strategy": "ModernJobsCount",
+            "JobsCount": 1,
+            "ResumeOnSameContext": row.try_get::<bool, _>("ResumeOnSameContext")?.unwrap_or(false),
+        });
+        if let Some(args) = row.try_get::<&str, _>("InputArguments")?.filter(|s| !s.is_empty()) {
+            info["InputArguments"] = serde_json::json!(args);
+        }
+        if let Some(p) = row.try_get::<i32, _>("JobPriority")? {
+            info["JobPriority"] = serde_json::json!(match p {
+                -1 => "Low",
+                1 => "High",
+                _ => "Normal",
+            });
+        }
+        if let Some(sp) = row.try_get::<i32, _>("SpecificPriorityValue")? {
+            info["SpecificPriorityValue"] = serde_json::json!(sp);
+        }
+        if let Some(rf) = row.try_get::<&str, _>("Reference")?.filter(|s| !s.is_empty()) {
+            info["Reference"] = serde_json::json!(rf);
+        }
+        let mut started = self.start_jobs(tenant, folder, &info).await?;
+        started.pop().ok_or(JobError::InvalidRecord)
     }
 
     pub async fn stop_job(

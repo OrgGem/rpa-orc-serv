@@ -7,20 +7,18 @@ FROM dbo.QueueOrganizationUnits l WITH (HOLDLOCK)
 JOIN dbo.QueueDefinitions d WITH (HOLDLOCK) ON d.Id=l.QueueDefinitionId AND d.TenantId=l.TenantId AND d.IsDeleted=0
 WHERE l.TenantId=@P1 AND l.OrganizationUnitId=@P2 AND l.QueueName=@P3 AND l.IsDeleted=0;
 IF @definition IS NULL THROW 50101,'Queue not found.',1;
--- Queue-driven schedules and registered added-event webhooks need the Orchestrator workers.
+-- Registered added-event webhooks need the Orchestrator webhook worker.
 IF @origin IS NULL THROW 50105,'The queue has no originating folder.',1;
 IF @encrypted=1 OR NULLIF(@schema,N'') IS NOT NULL
-    OR EXISTS(SELECT 1 FROM dbo.ProcessSchedules WITH (HOLDLOCK) WHERE TenantId=@P1 AND QueueDefinitionId=@definition
-                     AND IsDeleted=0 AND Enabled=1)
     OR EXISTS(SELECT 1 FROM dbo.Webhooks w WITH (HOLDLOCK) WHERE w.TenantId=@P1 AND w.Enabled=1 AND w.IsDeleted=0 AND
               (w.SubscribeToAllEvents=1 OR EXISTS(SELECT 1 FROM dbo.WebhookEvents we WITH (HOLDLOCK) WHERE we.WebhookId=w.Id
                                                   AND we.EventType=N'queueItem.added')))
     THROW 50102,'This queue requires an unsupported admission service.',1;
 SELECT TOP (1) @user=u.Id FROM dbo.Users u WHERE u.TenantId=@P1 AND u.IsDeleted=0 AND u.IsActive=1 AND
     ((@P11 IS NOT NULL AND u.Type IN(0,2) AND u.[Key]=@P11) OR
-     (@P11 IS NULL AND u.Type=5 AND u.ExternalClientId COLLATE Latin1_General_100_BIN2=@P10))
+     (@P11 IS NULL AND @P10 IS NOT NULL AND u.Type=5 AND u.ExternalClientId COLLATE Latin1_General_100_BIN2=@P10))
 ORDER BY u.Id;
-IF @user IS NULL THROW 50103,'Actor unavailable.',1;
+IF @user IS NULL AND @P12 IS NULL THROW 50103,'Actor unavailable.',1;
 IF @unique=1
 BEGIN
     IF @P5 IS NULL OR @P5=N'' THROW 50104,'A reference is required.',1;

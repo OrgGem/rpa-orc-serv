@@ -632,3 +632,183 @@ async fn introspection_checks_api_credentials_recipient_lifetime_and_allowed_sco
         );
     }
 }
+
+#[tokio::test]
+#[ignore = "requires the marked SQL Server 23.4 schema clone seeded with tests/fixture_23_4.sql"]
+async fn oidc_authorization_code_pkce_refresh_and_ropc_flow() {
+    let f = Fixture::provider(Some("UIPATH_RUST_IDENTITY_TEST_SQL")).await;
+    let meta: Value = f
+        .client
+        .get(format!("{}/.well-known/openid-configuration", f.issuer))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        meta["authorization_endpoint"],
+        format!("{}/connect/authorize", f.issuer)
+    );
+    assert_eq!(
+        meta["code_challenge_methods_supported"],
+        json!(["S256"])
+    );
+
+    let pkce_client = "744bb958-ae15-4d8d-8a0a-9d480d73e00d";
+    let verifier = "test_pkce_verifier_string_with_at_least_43_chars_12345";
+    let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
+    let port = f.issuer.rsplit_once(':').unwrap().1.split('/').next().unwrap();
+    let redirect_uri = format!("https://localhost:{port}/oidc/login");
+    let auth_url = format!(
+        "{}/connect/authorize?client_id={pkce_client}&redirect_uri={}&response_type=code&scope={}&state=st1&nonce=nc1&code_challenge={challenge}&code_challenge_method=S256&acr_values=tenant:RustPortTest",
+        f.issuer,
+        redirect_uri,
+        "openid%20profile%20email%20offline_access%20OrchestratorApiUserAccess"
+    );
+    let r1 = f.client.get(&auth_url).send().await.unwrap();
+    assert_eq!(r1.status(), StatusCode::FOUND);
+    let login_loc = r1.headers()["location"].to_str().unwrap().to_owned();
+    assert!(login_loc.contains("/Account/Login?"));
+
+    let origin = format!("https://localhost:{port}");
+    let r2 = f
+        .client
+        .post(format!("{}/Account/Login", f.issuer))
+        .form(&[
+            ("tenant", "RustPortTest"),
+            ("username", "port-admin"),
+            ("password", "PortTestUser!23"),
+            ("ReturnUrl", &format!("/identity/connect/authorize?{}", auth_url.split_once('?').unwrap().1)),
+        ])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r2.status(), StatusCode::FOUND);
+    let session_cookie = r2.headers()["set-cookie"]
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_owned();
+    let cb_loc = r2.headers()["location"].to_str().unwrap().to_owned();
+    assert!(cb_loc.starts_with(&redirect_uri), "{cb_loc}");
+    let cb_url = Url::parse(&cb_loc).unwrap();
+    let code = cb_url
+        .query_pairs()
+        .find_map(|(k, v)| (k == "code").then(|| v.into_owned()))
+        .unwrap();
+
+    // Reuse session cookie without re-posting credentials.
+    let r_sso = f
+        .client
+        .get(&auth_url)
+        .header("cookie", &session_cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r_sso.status(), StatusCode::FOUND);
+    assert!(r_sso.headers()["location"].to_str().unwrap().starts_with(&redirect_uri));
+    let _ = origin;
+
+    // Wrong verifier must fail.
+    let (bad_st, bad_body) = f
+        .post(
+            &[
+                ("grant_type", "authorization_code"),
+                ("client_id", pkce_client),
+                ("code", &code),
+                ("redirect_uri", &redirect_uri),
+                ("code_verifier", "wrong_verifier_with_more_than_43_characters_padding"),
+            ],
+            None,
+        )
+        .await;
+    assert_eq!(bad_st, StatusCode::BAD_REQUEST);
+    assert_eq!(bad_body["error"], "invalid_grant");
+
+    // Re-issue fresh code and exchange with matching PKCE verifier.
+    let r_code = f
+        .client
+        .get(&auth_url)
+        .header("cookie", &session_cookie)
+        .send()
+        .await
+        .unwrap();
+    let code2 = Url::parse(r_code.headers()["location"].to_str().unwrap())
+        .unwrap()
+        .query_pairs()
+        .find_map(|(k, v)| (k == "code").then(|| v.into_owned()))
+        .unwrap();
+    let (ok_st, tokens) = f
+        .post(
+            &[
+                ("grant_type", "authorization_code"),
+                ("client_id", pkce_client),
+                ("code", &code2),
+                ("redirect_uri", &redirect_uri),
+                ("code_verifier", verifier),
+            ],
+            None,
+        )
+        .await;
+    assert_eq!(ok_st, StatusCode::OK, "{tokens}");
+    let access_token = tokens["access_token"].as_str().unwrap();
+    let user_id = f.verifier.verify(Scheme::User, access_token).await.unwrap();
+    assert_eq!(user_id.partition_id.to_string(), PARTITION);
+    assert_eq!(user_id.subject.as_deref(), Some(SUBJECT));
+    assert!(tokens["id_token"].as_str().is_some());
+    let refresh_token = tokens["refresh_token"].as_str().unwrap();
+
+    let (ref_st, refreshed) = f
+        .post(
+            &[
+                ("grant_type", "refresh_token"),
+                ("client_id", pkce_client),
+                ("refresh_token", refresh_token),
+            ],
+            None,
+        )
+        .await;
+    assert_eq!(ref_st, StatusCode::OK, "{refreshed}");
+    f.verifier
+        .verify(Scheme::User, refreshed["access_token"].as_str().unwrap())
+        .await
+        .unwrap();
+
+    let ui: Value = f
+        .client
+        .get(format!("{}/connect/userinfo", f.issuer))
+        .bearer_auth(access_token)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(ui["sub"], SUBJECT);
+    assert_eq!(ui["preferred_username"], "port-admin");
+
+    // ROPC grant (`Orchestrator.Ropc`)
+    let (ropc_st, ropc) = f
+        .post(
+            &[
+                ("grant_type", "password"),
+                ("client_id", "4d7f2bf2-9093-4959-9d52-b4a660f1485f"),
+                ("username", "port-admin"),
+                ("password", "PortTestUser!23"),
+                ("tenant", "RustPortTest"),
+                ("scope", "OrchestratorApiUserAccess"),
+            ],
+            None,
+        )
+        .await;
+    assert_eq!(ropc_st, StatusCode::OK, "{ropc}");
+    let ropc_id = f
+        .verifier
+        .verify(Scheme::User, ropc["access_token"].as_str().unwrap())
+        .await
+        .unwrap();
+    assert_eq!(ropc_id.subject.as_deref(), Some(SUBJECT));
+}

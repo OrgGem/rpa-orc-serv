@@ -12,10 +12,24 @@ pub async fn document(State(state): State<crate::service::App>) -> Response {
     let entities = [
         "Releases",
         "QueueDefinitions",
+        "Sessions",
+        "Machines",
         "Assets",
+        "Libraries",
+        "Processes",
+        "RobotLogs",
         "QueueItems",
         "Queues",
         "Jobs",
+        "Folders",
+        "Users",
+        "Roles",
+        "Permissions",
+        "Tenants",
+        "Settings",
+        "CredentialStores",
+        "Calendars",
+        "ProcessSchedules",
     ]
     .map(|name| json!({"name": name, "kind": "EntitySet", "url": name}));
     response(

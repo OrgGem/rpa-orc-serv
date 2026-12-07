@@ -1,12 +1,26 @@
 mod access;
 mod assets;
+mod calendars;
 mod config;
+mod credential_stores;
+mod crypto;
 mod delivery;
+mod folders;
+mod identity_admin;
 mod job_query;
+mod logs;
+mod machines;
+mod nuget;
 mod odata;
+mod packages;
 mod queues;
 mod releases;
+mod robot_hub;
+mod robots_service;
+mod schedules;
 mod service;
+mod sessions;
+mod ui;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

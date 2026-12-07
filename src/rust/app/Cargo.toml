@@ -5,17 +5,25 @@ edition = "2024"
 publish = false
 
 [dependencies]
-axum = "0.8"
+axum = { version = "0.8", features = ["ws", "multipart"] }
 axum-server = { version = "0.9", features = ["tls-rustls-ring"] }
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10"
+windows-timezones = { version = "0.5", features = ["chrono-tz"] }
+futures-util = "0.3"
+getrandom = "0.3"
+hex = "0.4"
 orchestrator-core = { path = "../crates/orchestrator-core" }
 orchestrator-identity = { path = "../crates/orchestrator-identity" }
 orchestrator-sql = { path = "../crates/orchestrator-sql" }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-native-roots"] }
+roxmltree = "0.20"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "time", "signal"] }
 tower-http = { version = "0.6", features = ["set-header"] }
 url = "2"
-uuid = { version = "1", features = ["v4", "serde"] }
+uuid = { version = "1", features = ["v4", "v5", "serde"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }

@@ -20,6 +20,8 @@ cargo test --workspace --locked
 python tests/e2e.py --source UiPath --container mssql-mssql-1 --rust-tests
 ```
 
+GitHub Actions chạy các bài Rust cần SQL trong job riêng. Để chạy lại job này từ `src/rust`, dùng `python tests/ci_sql_tests.py` trên máy có Docker với Linux containers. Script khởi tạo SQL Server 2022 từ fixture cấu trúc `tests/schema-23.4-ci.sql`, nạp dữ liệu tổng hợp và xóa container khi hoàn tất.
+
 Lệnh Python dùng `DBCC CLONEDATABASE` với `NO_STATISTICS, NO_QUERYSTORE` để sao chép cấu trúc SQL Server và nạp dữ liệu tổng hợp. Tùy chọn `--rust-tests` chạy cả các ca Rust cần SQL và tạo thêm một database tạm cho ca Catalog tra quyền qua database Orchestrator riêng. Bài thử đầu-cuối khởi động ba tiến trình qua HTTPS, lấy token, tra release, tạo và dừng job, thêm giao dịch vào queue và kiểm tra lỗi tham chiếu trùng. Nó còn kiểm tra quyền đọc asset qua hai folder trước và sau khi chia sẻ, cập nhật và gỡ liên kết. Cuối bài thử, script dừng các tiến trình và xóa các database và login do nó tạo. [Bài thử đầu-cuối](tests/e2e.py) · [Tạo bản sao schema](tests/sql_fixture.py)
 
 Để kiểm tra hợp đồng HTTP, khởi động Orchestrator gốc và bản Rust, rồi chạy lệnh dưới đây với URL của hai deployment. Khi chúng dùng hai Identity Server riêng, truyền issuer của từng bên để so sánh `WWW-Authenticate`. Đặt `UIPATH_REFERENCE_CA` nếu máy chạy thử cần thêm CA cho HTTPS. Rust Anything ghi hai lần trên bản gốc và phát lại trên bản Rust để đối chiếu mã HTTP, header và body của các yêu cầu đọc.

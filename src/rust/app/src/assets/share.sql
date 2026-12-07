@@ -26,11 +26,10 @@ IF (SELECT COUNT(*) FROM @assets)<>(SELECT COUNT(*) FROM @selected)
 BEGIN SELECT 'missing' AS action; RETURN; END;
 IF @P6=1 AND EXISTS (SELECT 1 FROM @selected WHERE CanBeDeleted=0)
 BEGIN SELECT 'protected' AS action; RETURN; END;
-IF EXISTS (SELECT 1 FROM @selected WHERE ValueScope<>0 OR ValueType NOT IN (2,3,4) OR Encrypted<>0)
+IF EXISTS (SELECT 1 FROM @selected WHERE ValueScope NOT IN (0,1) OR ValueType NOT IN (2,3,4,5) OR (Encrypted<>0 AND ValueType<>5))
 BEGIN SELECT 'unsupported' AS action; RETURN; END;
 IF EXISTS (SELECT 1 FROM dbo.AssetValues v WITH (UPDLOCK,HOLDLOCK) JOIN @selected a ON a.Id=v.AssetId
-           WHERE v.IsDeleted=0 AND (v.RobotId IS NOT NULL OR v.UserId IS NOT NULL OR v.MachineId IS NOT NULL
-                                     OR v.ReleaseId IS NOT NULL OR v.CredentialStoreId IS NOT NULL OR v.ExternalName IS NOT NULL))
+           WHERE v.IsDeleted=0 AND (v.ReleaseId IS NOT NULL OR v.ExternalName IS NOT NULL))
 BEGIN SELECT 'conflict' AS action; RETURN; END;
 
 DECLARE @folders TABLE (Id bigint PRIMARY KEY, [Key] uniqueidentifier, ProvisionType int);

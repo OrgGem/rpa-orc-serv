@@ -12,9 +12,29 @@
         "$Collection": true,
         "$Type": "UiPath.Orchestrator.Application.Dto.Queues.QueueDefinitionDto"
       },
+      "Sessions": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.SessionDto"
+      },
+      "Machines": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.MachineDto"
+      },
       "Assets": {
         "$Collection": true,
         "$Type": "UiPath.Server.Configuration.OData.AssetDto"
+      },
+      "Libraries": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.LibraryDto"
+      },
+      "Processes": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.ProcessDto"
+      },
+      "RobotLogs": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.LogDto"
       },
       "QueueItems": {
         "$Collection": true,
@@ -27,6 +47,42 @@
       "Jobs": {
         "$Collection": true,
         "$Type": "UiPath.Server.Configuration.OData.JobDto"
+      },
+      "Folders": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.FolderDto"
+      },
+      "Users": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.UserDto"
+      },
+      "Roles": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.RoleDto"
+      },
+      "Permissions": {
+        "$Collection": true,
+        "$Type": "UiPath.Orchestrator.Application.Dto.Permissions.PermissionDto"
+      },
+      "Tenants": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.TenantDto"
+      },
+      "Settings": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.SettingsDto"
+      },
+      "CredentialStores": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.CredentialStoreDto"
+      },
+      "Calendars": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.ExtendedCalendarDto"
+      },
+      "ProcessSchedules": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.ProcessScheduleDto"
       }
     },
     "StartJobs": [
@@ -75,7 +131,84 @@
         ]
       }
     ],
+    "RestartJob": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.JobDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.JobDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "ValidateExistingJob": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.JobDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.ValidationResultDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "ValidateDynamicJob": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.JobDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "startInfo",
+            "$Type": "UiPath.Server.Configuration.OData.StartProcessDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.ValidationResultDto",
+          "$Nullable": true
+        }
+      }
+    ],
     "GetFiltered": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.AssetDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.AssetDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetAssetsAcrossFolders": [
       {
         "$Kind": "Function",
         "$IsBound": true,
@@ -131,6 +264,1033 @@
         ],
         "$ReturnType": {
           "$Type": "UiPath.Orchestrator.Application.Dto.Folders.AccessibleFoldersDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetRobotAssetByNameForRobotKey": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.AssetDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.RobotAssetDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetRobotAssetByRobotId": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.AssetDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "robotId",
+            "$Type": "Edm.Int64"
+          },
+          {
+            "$Name": "assetName",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.RobotAssetDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "SetRobotAssetByRobotKey": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.AssetDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "UploadPackage": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.LibraryDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.BulkItemDto_1OfString",
+          "$Nullable": true
+        }
+      },
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.ProcessDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.BulkItemDto_1OfString",
+          "$Nullable": true
+        }
+      }
+    ],
+    "DownloadPackage": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.LibraryDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "key",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "Edm.Binary",
+          "$Nullable": true
+        }
+      },
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.ProcessDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "key",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "Edm.Binary",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetProcessVersions": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.ProcessDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "processId",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.ProcessDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetArguments": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.ProcessDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "key",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.ProcessDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "SetArguments": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.ProcessDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "GetVersions": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.LibraryDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "packageId",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.LibraryDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "UpdateToSpecificPackageVersion": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Orchestrator.Application.Dto.Releases.ReleaseDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "Edm.Int64"
+        }
+      }
+    ],
+    "UpdateToLatestPackageVersion": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Orchestrator.Application.Dto.Releases.ReleaseDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "Edm.Int64"
+        }
+      }
+    ],
+    "UpdateToLatestPackageVersionBulk": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Orchestrator.Application.Dto.Releases.ReleaseDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.BulkOperationResponseDto_1OfInt64",
+          "$Nullable": true
+        }
+      }
+    ],
+    "RollbackToPreviousReleaseVersion": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Orchestrator.Application.Dto.Releases.ReleaseDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "Edm.Int64"
+        }
+      }
+    ],
+    "GetAssignedMachines": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.MachineDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "folderId",
+            "$Type": "Edm.Int64"
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.MachineDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "DeleteBulk": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.MachineDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "GetRuntimesForFolder": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.MachineDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "folderId",
+            "$Type": "Edm.Int64"
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.MachineRuntimeDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetGlobalSessions": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.SessionDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.SessionDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetMachineSessions": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.SessionDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "key",
+            "$Type": "Edm.Int64"
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.MachineSessionDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetMachineSessionRuntimes": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.SessionDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.MachineSessionRuntimeDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetMachineSessionRuntimesByFolderId": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.SessionDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "folderId",
+            "$Type": "Edm.Int64",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.MachineSessionRuntimeDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "DeleteInactiveUnattendedSessions": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.SessionDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "GetTotalCount": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.LogDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "Edm.Int64"
+        }
+      }
+    ],
+    "GetAuthenticationSettings": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.SettingsDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.Dictionary_2OfString_String",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetWebSettings": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.SettingsDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.Dictionary_2OfString_String",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetLicense": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.SettingsDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.LicenseDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetTimezones": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.SettingsDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.ListResultDto_1OfNameValueDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetLanguages": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.SettingsDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.ListResultDto_1OfLanguageInfo",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetUsersForRole": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.RoleDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "key",
+            "$Type": "Edm.Int32"
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.UserDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetUserIdsForRole": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.RoleDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "key",
+            "$Type": "Edm.Int32"
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "Edm.Int64"
+        }
+      }
+    ],
+    "SetUsers": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.RoleDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "GetCurrentUser": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.UserDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.UserDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetCurrentPermissions": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.UserDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.UserPermissionsCollection",
+          "$Nullable": true
+        }
+      }
+    ],
+    "AssignRoles": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.UserDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "ToggleRole": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.UserDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "ToggleOrganizationUnit": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.UserDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "SetActive": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.UserDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "Edm.Boolean"
+        }
+      }
+    ],
+    "ChangePassword": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.UserDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "changePasswordDto",
+            "$Type": "UiPath.Server.Configuration.OData.ChangePasswordDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "UpdatePassword": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.UserDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "ChangeCulture": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.UserDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "ChangeUserCulture": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.UserDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "culture",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "MoveFolder": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.FolderDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "GetByKey": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.FolderDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "identifier",
+            "$Type": "Edm.Guid"
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.FolderDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "AssignUsers": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.FolderDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "RemoveUserFromFolder": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.FolderDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "GetUsersForFolder": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.FolderDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "key",
+            "$Type": "Edm.Int64"
+          },
+          {
+            "$Name": "includeInherited",
+            "$Type": "Edm.Boolean"
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.UserRolesDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetMachinesForFolder": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.FolderDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "key",
+            "$Type": "Edm.Int64"
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.MachineFolderDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetAvailableCredentialStoreTypes": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.CredentialStoreDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetDefaultStoreForResourceType": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.CredentialStoreDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "resourceType",
+            "$Type": "UiPath.Server.Configuration.OData.CredentialStoreResourceType"
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "Edm.Int64"
+        }
+      }
+    ],
+    "SetDefaultStoreForResourceType": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.CredentialStoreDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "CalendarExists": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.ExtendedCalendarDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "calendarName",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "Edm.Boolean"
+        }
+      }
+    ],
+    "SetEnabled": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.ProcessScheduleDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "enabled",
+            "$Type": "Edm.Boolean"
+          },
+          {
+            "$Name": "scheduleIds",
+            "$Collection": true,
+            "$Type": "Edm.Int64"
+          }
+        ]
+      }
+    ],
+    "Activate": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.ProcessScheduleDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "key",
+            "$Type": "Edm.Int64"
+          }
+        ]
+      }
+    ],
+    "ValidateProcessSchedule": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.ProcessScheduleDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.ValidationResultDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "GetRobotIdsForSchedule": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.ProcessScheduleDto",
+            "$Nullable": true
+          },
+          {
+            "$Name": "key",
+            "$Type": "Edm.Int64"
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.List_1OfInt64",
           "$Nullable": true
         }
       }
@@ -259,6 +1419,78 @@
       "WindowsCredential": 6,
       "KeyValueList": 7
     },
+    "BulkItemDto_1OfString": {
+      "$Kind": "ComplexType",
+      "Key": {
+        "$Nullable": true
+      },
+      "Status": {
+        "$Type": "UiPath.Server.Configuration.OData.HttpStatusCode"
+      },
+      "Body": {
+        "$Nullable": true
+      }
+    },
+    "BulkOperationResponseDto_1OfInt64": {
+      "$Kind": "ComplexType",
+      "Success": {
+        "$Type": "Edm.Boolean"
+      },
+      "Message": {
+        "$Nullable": true
+      },
+      "FailedItems": {
+        "$Collection": true,
+        "$Type": "Edm.Int64"
+      }
+    },
+    "ChangePasswordDto": {
+      "$Kind": "ComplexType",
+      "CurrentPassword": {
+        "$Nullable": true
+      },
+      "NewPassword": {
+        "$Nullable": true
+      }
+    },
+    "CredentialStoreDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "ProxyId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "HostName": {
+        "$Nullable": true
+      },
+      "Name": {},
+      "Type": {},
+      "AdditionalConfiguration": {
+        "$Nullable": true
+      },
+      "Details": {
+        "$Type": "UiPath.Server.Configuration.OData.CredentialStoreDetailsDto",
+        "$Nullable": true
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "CredentialStoreDetailsDto": {
+      "$Kind": "ComplexType",
+      "IsReadOnly": {
+        "$Type": "Edm.Boolean"
+      }
+    },
+    "CredentialStoreResourceType": {
+      "$Kind": "EnumType",
+      "AssetCredential": 0,
+      "RobotCredential": 1,
+      "BucketCredential": 2,
+      "Secrets": 3
+    },
     "CustomKeyValuePair": {
       "$Kind": "ComplexType",
       "Key": {
@@ -267,6 +1499,163 @@
       "Value": {
         "$Nullable": true
       }
+    },
+    "Dictionary_2OfString_String": {
+      "$Kind": "ComplexType",
+      "Keys": {
+        "$Collection": true,
+        "$Nullable": true
+      },
+      "Values": {
+        "$Collection": true,
+        "$Nullable": true
+      }
+    },
+    "ExtendedCalendarDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "TimeZoneId": {
+        "$Nullable": true,
+        "$MaxLength": 80
+      },
+      "ExcludedDates": {
+        "$Collection": true,
+        "$Type": "Edm.DateTimeOffset",
+        "$Precision": 0
+      },
+      "Name": {
+        "$Nullable": true,
+        "$MaxLength": 150
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "FolderDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "Key": {
+        "$Type": "Edm.Guid"
+      },
+      "DisplayName": {
+        "$MaxLength": 115
+      },
+      "FullyQualifiedName": {
+        "$Nullable": true
+      },
+      "FullyQualifiedNameOrderable": {
+        "$Nullable": true
+      },
+      "Description": {
+        "$Nullable": true,
+        "$MaxLength": 500
+      },
+      "ProvisionType": {
+        "$Type": "UiPath.Server.Configuration.OData.RobotProvisionType",
+        "$Nullable": true
+      },
+      "PermissionModel": {
+        "$Type": "UiPath.Server.Configuration.OData.FolderPermissionModel",
+        "$Nullable": true
+      },
+      "ParentId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "ParentKey": {
+        "$Type": "Edm.Guid",
+        "$Nullable": true
+      },
+      "IsActive": {
+        "$Type": "Edm.Boolean"
+      },
+      "FeedType": {
+        "$Type": "UiPath.Server.Configuration.OData.FeedType"
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "FeedType": {
+      "$Kind": "EnumType",
+      "Undefined": 0,
+      "Processes": 1,
+      "Libraries": 2,
+      "PersonalWorkspace": 3,
+      "FolderHierarchy": 4
+    },
+    "FolderPermissionModel": {
+      "$Kind": "EnumType",
+      "InheritFromTenant": 0,
+      "FineGrained": 1
+    },
+    "HttpStatusCode": {
+      "$Kind": "EnumType",
+      "Continue": 100,
+      "SwitchingProtocols": 101,
+      "Processing": 102,
+      "EarlyHints": 103,
+      "OK": 200,
+      "Created": 201,
+      "Accepted": 202,
+      "NonAuthoritativeInformation": 203,
+      "NoContent": 204,
+      "ResetContent": 205,
+      "PartialContent": 206,
+      "MultiStatus": 207,
+      "AlreadyReported": 208,
+      "IMUsed": 226,
+      "Ambiguous": 300,
+      "Moved": 301,
+      "Redirect": 302,
+      "RedirectMethod": 303,
+      "NotModified": 304,
+      "UseProxy": 305,
+      "Unused": 306,
+      "TemporaryRedirect": 307,
+      "PermanentRedirect": 308,
+      "BadRequest": 400,
+      "Unauthorized": 401,
+      "PaymentRequired": 402,
+      "Forbidden": 403,
+      "NotFound": 404,
+      "MethodNotAllowed": 405,
+      "NotAcceptable": 406,
+      "ProxyAuthenticationRequired": 407,
+      "RequestTimeout": 408,
+      "Conflict": 409,
+      "Gone": 410,
+      "LengthRequired": 411,
+      "PreconditionFailed": 412,
+      "RequestEntityTooLarge": 413,
+      "RequestUriTooLong": 414,
+      "UnsupportedMediaType": 415,
+      "RequestedRangeNotSatisfiable": 416,
+      "ExpectationFailed": 417,
+      "MisdirectedRequest": 421,
+      "UnprocessableEntity": 422,
+      "Locked": 423,
+      "FailedDependency": 424,
+      "UpgradeRequired": 426,
+      "PreconditionRequired": 428,
+      "TooManyRequests": 429,
+      "RequestHeaderFieldsTooLarge": 431,
+      "UnavailableForLegalReasons": 451,
+      "InternalServerError": 500,
+      "NotImplemented": 501,
+      "BadGateway": 502,
+      "ServiceUnavailable": 503,
+      "GatewayTimeout": 504,
+      "HttpVersionNotSupported": 505,
+      "VariantAlsoNegotiates": 506,
+      "InsufficientStorage": 507,
+      "LoopDetected": 508,
+      "NotExtended": 510,
+      "NetworkAuthenticationRequired": 511
     },
     "JobDto": {
       "$Kind": "EntityType",
@@ -420,10 +1809,763 @@
       "Attended": 1,
       "ServerlessGeneric": 2
     },
+    "LibraryDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "Created": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Precision": 0
+      },
+      "LastUpdated": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Precision": 0
+      },
+      "Owners": {
+        "$Nullable": true
+      },
+      "IconUrl": {
+        "$Nullable": true
+      },
+      "Summary": {
+        "$Nullable": true
+      },
+      "PackageSize": {
+        "$Type": "Edm.Int64"
+      },
+      "IsPrerelease": {
+        "$Type": "Edm.Boolean"
+      },
+      "Title": {
+        "$Nullable": true
+      },
+      "Version": {
+        "$Nullable": true
+      },
+      "Key": {
+        "$Nullable": true
+      },
+      "Description": {
+        "$Nullable": true
+      },
+      "Published": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Nullable": true,
+        "$Precision": 0
+      },
+      "IsLatestVersion": {
+        "$Type": "Edm.Boolean"
+      },
+      "OldVersion": {
+        "$Nullable": true
+      },
+      "ReleaseNotes": {
+        "$Nullable": true
+      },
+      "Authors": {
+        "$Nullable": true
+      },
+      "ProjectType": {
+        "$Type": "UiPath.Server.Configuration.OData.ProjectType"
+      },
+      "Tags": {
+        "$Nullable": true
+      },
+      "IsCompiled": {
+        "$Type": "Edm.Boolean"
+      },
+      "LicenseUrl": {
+        "$Nullable": true
+      },
+      "ProjectUrl": {
+        "$Nullable": true
+      },
+      "ResourceTags": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.TagDto",
+        "$Nullable": true
+      },
+      "Id": {}
+    },
+    "LicenseDto": {
+      "$Kind": "ComplexType",
+      "HostLicenseId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      },
+      "ExpireDate": {
+        "$Type": "Edm.Int64"
+      },
+      "GracePeriodEndDate": {
+        "$Type": "Edm.Int64"
+      },
+      "GracePeriod": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "VersionControl": {
+        "$Nullable": true
+      },
+      "Allowed": {
+        "$Type": "UiPath.Server.Configuration.OData.LicenseFields",
+        "$Nullable": true
+      },
+      "Used": {
+        "$Type": "UiPath.Server.Configuration.OData.LicenseFields",
+        "$Nullable": true
+      },
+      "AttendedConcurrent": {
+        "$Type": "Edm.Boolean"
+      },
+      "DevelopmentConcurrent": {
+        "$Type": "Edm.Boolean"
+      },
+      "StudioXConcurrent": {
+        "$Type": "Edm.Boolean"
+      },
+      "StudioProConcurrent": {
+        "$Type": "Edm.Boolean"
+      },
+      "LicensedFeatures": {
+        "$Collection": true,
+        "$Nullable": true
+      },
+      "IsRegistered": {
+        "$Type": "Edm.Boolean"
+      },
+      "IsCommunity": {
+        "$Type": "Edm.Boolean"
+      },
+      "IsProOrEnterprise": {
+        "$Type": "Edm.Boolean"
+      },
+      "SubscriptionCode": {
+        "$Nullable": true
+      },
+      "SubscriptionPlan": {
+        "$Nullable": true
+      },
+      "IsExpired": {
+        "$Type": "Edm.Boolean"
+      },
+      "CreationTime": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Precision": 0
+      },
+      "Code": {
+        "$Nullable": true
+      },
+      "UserLicensingEnabled": {
+        "$Type": "Edm.Boolean"
+      }
+    },
+    "LicenseFields": {
+      "$Kind": "ComplexType",
+      "$OpenType": true
+    },
+    "ListResultDto_1OfLanguageInfo": {
+      "$Kind": "ComplexType",
+      "Items": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.LanguageInfo",
+        "$Nullable": true
+      }
+    },
+    "LanguageInfo": {
+      "$Kind": "ComplexType",
+      "Name": {
+        "$Nullable": true
+      },
+      "DisplayName": {
+        "$Nullable": true
+      },
+      "Icon": {
+        "$Nullable": true
+      },
+      "IsDefault": {
+        "$Type": "Edm.Boolean"
+      },
+      "IsDisabled": {
+        "$Type": "Edm.Boolean"
+      }
+    },
+    "ListResultDto_1OfNameValueDto": {
+      "$Kind": "ComplexType",
+      "Items": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.NameValueDto",
+        "$Nullable": true
+      }
+    },
+    "List_1OfInt64": {
+      "$Kind": "ComplexType",
+      "Capacity": {
+        "$Type": "Edm.Int32"
+      }
+    },
+    "LogDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "Level": {
+        "$Type": "UiPath.Server.Configuration.OData.LogLevel"
+      },
+      "WindowsIdentity": {
+        "$Nullable": true
+      },
+      "ProcessName": {
+        "$Nullable": true
+      },
+      "TimeStamp": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Precision": 0
+      },
+      "Message": {
+        "$Nullable": true
+      },
+      "JobKey": {
+        "$Type": "Edm.Guid",
+        "$Nullable": true
+      },
+      "RawMessage": {
+        "$Nullable": true
+      },
+      "RobotName": {
+        "$Nullable": true
+      },
+      "HostMachineName": {
+        "$Nullable": true
+      },
+      "MachineId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "RuntimeType": {
+        "$Type": "UiPath.Server.Configuration.OData.RobotType",
+        "$Nullable": true
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "LogLevel": {
+      "$Kind": "EnumType",
+      "Trace": 0,
+      "Debug": 1,
+      "Info": 2,
+      "Warn": 3,
+      "Error": 4,
+      "Fatal": 5
+    },
+    "MachineDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "LicenseKey": {
+        "$Nullable": true
+      },
+      "Name": {
+        "$MaxLength": 450
+      },
+      "Description": {
+        "$Nullable": true
+      },
+      "Type": {
+        "$Type": "UiPath.Server.Configuration.OData.MachineType"
+      },
+      "Scope": {
+        "$Type": "UiPath.Server.Configuration.OData.MachineScope"
+      },
+      "NonProductionSlots": {
+        "$Type": "Edm.Int32"
+      },
+      "UnattendedSlots": {
+        "$Type": "Edm.Int32"
+      },
+      "HeadlessSlots": {
+        "$Type": "Edm.Int32"
+      },
+      "TestAutomationSlots": {
+        "$Type": "Edm.Int32"
+      },
+      "AutomationCloudSlots": {
+        "$Type": "Edm.Int32"
+      },
+      "AutomationCloudTestAutomationSlots": {
+        "$Type": "Edm.Int32"
+      },
+      "Key": {
+        "$Type": "Edm.Guid"
+      },
+      "EndpointDetectionStatus": {
+        "$Type": "UiPath.Server.Configuration.OData.EndpointDetectionStatus"
+      },
+      "RobotVersions": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.MachinesRobotVersionDto",
+        "$Nullable": true
+      },
+      "AutomationType": {
+        "$Type": "UiPath.Server.Configuration.OData.AutomationType"
+      },
+      "TargetFramework": {
+        "$Type": "UiPath.Server.Configuration.OData.MachineTargetFramework"
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "AutomationType": {
+      "$Kind": "EnumType",
+      "Any": 0,
+      "Foreground": 1,
+      "Background": 2
+    },
+    "EndpointDetectionStatus": {
+      "$Kind": "EnumType",
+      "NotAvailable": 0,
+      "Mixed": 1,
+      "Enabled": 2
+    },
+    "MachineFolderDto": {
+      "$Kind": "EntityType",
+      "$BaseType": "UiPath.Server.Configuration.OData.MachineDto",
+      "IsAssignedToFolder": {
+        "$Type": "Edm.Boolean"
+      },
+      "HasMachineRobots": {
+        "$Type": "Edm.Boolean"
+      },
+      "IsInherited": {
+        "$Type": "Edm.Boolean"
+      },
+      "PropagateToSubFolders": {
+        "$Type": "Edm.Boolean"
+      },
+      "InheritedFromFolderName": {
+        "$Nullable": true
+      }
+    },
+    "MachineRuntimeDto": {
+      "$Kind": "ComplexType",
+      "Type": {
+        "$Type": "UiPath.Server.Configuration.OData.RobotType"
+      },
+      "Total": {
+        "$Type": "Edm.Int64"
+      },
+      "Connected": {
+        "$Type": "Edm.Int64"
+      },
+      "Available": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "MachineScope": {
+      "$Kind": "EnumType",
+      "Default": 0,
+      "Shared": 1,
+      "PersonalWorkspace": 2,
+      "Cloud": 3,
+      "Serverless": 4
+    },
+    "MachineSessionDto": {
+      "$Kind": "EntityType",
+      "$BaseType": "UiPath.Server.Configuration.OData.SessionDto",
+      "ServiceUserName": {
+        "$Nullable": true
+      }
+    },
+    "MachineSessionRuntimeDto": {
+      "$Kind": "ComplexType",
+      "SessionId": {
+        "$Type": "Edm.Int64"
+      },
+      "MachineId": {
+        "$Type": "Edm.Int64"
+      },
+      "MachineName": {
+        "$Nullable": true
+      },
+      "HostMachineName": {
+        "$Nullable": true
+      },
+      "RuntimeType": {
+        "$Type": "UiPath.Server.Configuration.OData.RobotType"
+      },
+      "MachineType": {
+        "$Type": "UiPath.Server.Configuration.OData.MachineType"
+      },
+      "MachineScope": {
+        "$Type": "UiPath.Server.Configuration.OData.MachineScope"
+      },
+      "Status": {
+        "$Type": "UiPath.Server.Configuration.OData.RobotState"
+      },
+      "IsUnresponsive": {
+        "$Type": "Edm.Boolean"
+      },
+      "Runtimes": {
+        "$Type": "Edm.Int64"
+      },
+      "UsedRuntimes": {
+        "$Type": "Edm.Int64"
+      },
+      "ServiceUserName": {
+        "$Nullable": true
+      },
+      "ReportingTime": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Precision": 0
+      },
+      "Version": {
+        "$Nullable": true
+      },
+      "DebugModeExpirationDate": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Nullable": true,
+        "$Precision": 0
+      },
+      "Platform": {
+        "$Type": "UiPath.Server.Configuration.OData.PlatformType"
+      },
+      "EndpointDetection": {
+        "$Nullable": true
+      },
+      "TriggersCount": {
+        "$Type": "Edm.Int32"
+      }
+    },
+    "MachineTargetFramework": {
+      "$Kind": "EnumType",
+      "Any": 0,
+      "Windows": 1,
+      "Portable": 2
+    },
+    "MachineType": {
+      "$Kind": "EnumType",
+      "Standard": 0,
+      "Template": 1
+    },
+    "MachinesRobotVersionDto": {
+      "$Kind": "ComplexType",
+      "Count": {
+        "$Type": "Edm.Int64"
+      },
+      "Version": {
+        "$Nullable": true
+      }
+    },
+    "NameValueDto": {
+      "$Kind": "ComplexType",
+      "Name": {
+        "$Nullable": true
+      },
+      "Value": {
+        "$Nullable": true
+      }
+    },
+    "PermissionScopes": {
+      "$Kind": "EnumType",
+      "$IsFlags": true,
+      "Global": 1,
+      "Folder": 2,
+      "GlobalOrFolder": 3
+    },
+    "PlatformType": {
+      "$Kind": "EnumType",
+      "Unknown": 0,
+      "Windows": 1,
+      "Linux": 2,
+      "OSX": 3
+    },
+    "ProcessDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "IsActive": {
+        "$Type": "Edm.Boolean"
+      },
+      "Arguments": {
+        "$Type": "UiPath.Server.Configuration.OData.ArgumentMetadata",
+        "$Nullable": true
+      },
+      "SupportsMultipleEntryPoints": {
+        "$Type": "Edm.Boolean"
+      },
+      "MainEntryPointPath": {
+        "$Nullable": true
+      },
+      "RequiresUserInteraction": {
+        "$Type": "Edm.Boolean"
+      },
+      "IsAttended": {
+        "$Type": "Edm.Boolean",
+        "$Nullable": true
+      },
+      "TargetFramework": {
+        "$Type": "UiPath.Server.Configuration.OData.TargetFramework"
+      },
+      "Title": {
+        "$Nullable": true
+      },
+      "Version": {
+        "$Nullable": true
+      },
+      "Key": {
+        "$Nullable": true
+      },
+      "Description": {
+        "$Nullable": true
+      },
+      "Published": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Nullable": true,
+        "$Precision": 0
+      },
+      "IsLatestVersion": {
+        "$Type": "Edm.Boolean"
+      },
+      "OldVersion": {
+        "$Nullable": true
+      },
+      "ReleaseNotes": {
+        "$Nullable": true
+      },
+      "Authors": {
+        "$Nullable": true
+      },
+      "ProjectType": {
+        "$Type": "UiPath.Server.Configuration.OData.ProjectType"
+      },
+      "Tags": {
+        "$Nullable": true
+      },
+      "IsCompiled": {
+        "$Type": "Edm.Boolean"
+      },
+      "LicenseUrl": {
+        "$Nullable": true
+      },
+      "ProjectUrl": {
+        "$Nullable": true
+      },
+      "ResourceTags": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.TagDto",
+        "$Nullable": true
+      },
+      "Id": {}
+    },
+    "ArgumentMetadata": {
+      "$Kind": "ComplexType",
+      "Input": {
+        "$Nullable": true
+      },
+      "Output": {
+        "$Nullable": true
+      }
+    },
+    "ProcessScheduleDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "Key": {
+        "$Type": "Edm.Guid"
+      },
+      "Enabled": {
+        "$Type": "Edm.Boolean",
+        "$Nullable": true
+      },
+      "Name": {
+        "$MaxLength": 255
+      },
+      "ReleaseId": {
+        "$Type": "Edm.Int64"
+      },
+      "ReleaseKey": {
+        "$Nullable": true
+      },
+      "ReleaseName": {
+        "$Nullable": true
+      },
+      "PackageName": {
+        "$Nullable": true
+      },
+      "EnvironmentName": {
+        "$Nullable": true
+      },
+      "EnvironmentId": {
+        "$Nullable": true
+      },
+      "JobPriority": {
+        "$Type": "UiPath.Server.Configuration.OData.JobPriority",
+        "$Nullable": true
+      },
+      "SpecificPriorityValue": {
+        "$Type": "Edm.Int32",
+        "$Nullable": true
+      },
+      "RuntimeType": {
+        "$Type": "UiPath.Server.Configuration.OData.RobotType",
+        "$Nullable": true
+      },
+      "StartProcessCron": {
+        "$Nullable": true
+      },
+      "StartProcessCronDetails": {
+        "$Nullable": true
+      },
+      "StartProcessCronSummary": {
+        "$Nullable": true
+      },
+      "StartProcessNextOccurrence": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Nullable": true,
+        "$Precision": 0
+      },
+      "StartStrategy": {
+        "$Type": "Edm.Int32"
+      },
+      "StopProcessExpression": {
+        "$Nullable": true
+      },
+      "StopStrategy": {
+        "$Type": "UiPath.Server.Configuration.OData.StopStrategy",
+        "$Nullable": true
+      },
+      "KillProcessExpression": {
+        "$Nullable": true
+      },
+      "ExternalJobKey": {
+        "$Nullable": true
+      },
+      "ExternalJobKeyScheduler": {
+        "$Type": "Edm.Guid",
+        "$Nullable": true
+      },
+      "TimeZoneId": {
+        "$MaxLength": 80
+      },
+      "TimeZoneIana": {
+        "$Nullable": true
+      },
+      "UseCalendar": {
+        "$Type": "Edm.Boolean"
+      },
+      "CalendarId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "CalendarName": {
+        "$Nullable": true
+      },
+      "StopProcessDate": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Nullable": true,
+        "$Precision": 0
+      },
+      "InputArguments": {
+        "$Nullable": true,
+        "$MaxLength": 10000
+      },
+      "QueueDefinitionId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "QueueDefinitionName": {
+        "$Nullable": true
+      },
+      "ItemsActivationThreshold": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "ItemsPerJobActivationTarget": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "MaxJobsForActivation": {
+        "$Type": "Edm.Int32",
+        "$Nullable": true
+      },
+      "ResumeOnSameContext": {
+        "$Type": "Edm.Boolean"
+      },
+      "Description": {
+        "$Nullable": true,
+        "$MaxLength": 512
+      },
+      "MachineRobots": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.MachineRobotSessionDto",
+        "$Nullable": true
+      },
+      "Tags": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.TagDto",
+        "$Nullable": true
+      },
+      "AlertPendingExpression": {
+        "$Nullable": true
+      },
+      "AlertRunningExpression": {
+        "$Nullable": true
+      },
+      "RunAsMe": {
+        "$Type": "Edm.Boolean"
+      },
+      "IsConnected": {
+        "$Type": "Edm.Boolean"
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "MachineRobotSessionDto": {
+      "$Kind": "ComplexType",
+      "MachineId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "MachineName": {
+        "$Nullable": true
+      },
+      "RobotId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "RobotUserName": {
+        "$Nullable": true
+      },
+      "SessionId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "SessionName": {
+        "$Nullable": true
+      }
+    },
     "ProcessType": {
       "$Kind": "EnumType",
       "Undefined": 0,
       "Process": 1,
+      "TestAutomationProcess": 5
+    },
+    "ProjectType": {
+      "$Kind": "EnumType",
+      "Undefined": 0,
+      "Process": 1,
+      "ProcessLibrary": 2,
+      "BusinessProcess": 3,
+      "BusinessProcessLibrary": 4,
       "TestAutomationProcess": 5
     },
     "QueueItemDto": {
@@ -607,12 +2749,69 @@
       "Verified": 2,
       "Retried": 3
     },
+    "RobotAssetDto": {
+      "$Kind": "ComplexType",
+      "Name": {
+        "$MaxLength": 128
+      },
+      "ValueType": {
+        "$Type": "UiPath.Server.Configuration.OData.AssetValueType"
+      },
+      "Value": {
+        "$Nullable": true
+      },
+      "StringValue": {
+        "$Nullable": true,
+        "$MaxLength": 1000000
+      },
+      "BoolValue": {
+        "$Type": "Edm.Boolean",
+        "$Nullable": true
+      },
+      "IntValue": {
+        "$Type": "Edm.Int32",
+        "$Nullable": true
+      },
+      "CredentialUsername": {
+        "$Nullable": true
+      },
+      "CredentialPassword": {
+        "$Nullable": true
+      },
+      "ExternalName": {
+        "$Nullable": true
+      },
+      "CredentialStoreId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "KeyValueList": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.CustomKeyValuePair",
+        "$Nullable": true
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "RobotProvisionType": {
+      "$Kind": "EnumType",
+      "Manual": 0,
+      "Automatic": 1
+    },
     "RobotSize": {
       "$Kind": "EnumType",
       "Small": 10,
       "Standard": 20,
       "Medium": 30,
       "Large": 40
+    },
+    "RobotState": {
+      "$Kind": "EnumType",
+      "Available": 0,
+      "Busy": 1,
+      "Disconnected": 2,
+      "Unknown": 3
     },
     "RobotType": {
       "$Kind": "EnumType",
@@ -630,6 +2829,161 @@
       "ServerlessTestAutomation": 11,
       "AutomationCloudTestAutomation": 12
     },
+    "RoleDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "Name": {
+        "$Nullable": true,
+        "$MaxLength": 64
+      },
+      "DisplayName": {
+        "$Nullable": true,
+        "$MaxLength": 64
+      },
+      "Type": {
+        "$Type": "UiPath.Server.Configuration.OData.RoleType",
+        "$Nullable": true
+      },
+      "Groups": {
+        "$Nullable": true
+      },
+      "IsStatic": {
+        "$Type": "Edm.Boolean"
+      },
+      "IsEditable": {
+        "$Type": "Edm.Boolean"
+      },
+      "Id": {
+        "$Type": "Edm.Int32"
+      }
+    },
+    "RoleType": {
+      "$Kind": "EnumType",
+      "Mixed": 0,
+      "Tenant": 1,
+      "Folder": 2
+    },
+    "SessionDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "HostMachineName": {
+        "$Nullable": true
+      },
+      "MachineId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "MachineName": {
+        "$Nullable": true
+      },
+      "State": {
+        "$Type": "UiPath.Server.Configuration.OData.RobotState"
+      },
+      "ReportingTime": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Precision": 0
+      },
+      "Info": {
+        "$Nullable": true
+      },
+      "IsUnresponsive": {
+        "$Type": "Edm.Boolean"
+      },
+      "LicenseErrorCode": {
+        "$Type": "UiPath.Server.Configuration.OData.LicenseErrorCode",
+        "$Nullable": true
+      },
+      "OrganizationUnitId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "FolderName": {
+        "$Nullable": true
+      },
+      "RobotSessionType": {
+        "$Type": "UiPath.Server.Configuration.OData.RobotSessionType"
+      },
+      "Version": {
+        "$Nullable": true
+      },
+      "Source": {
+        "$Type": "UiPath.Server.Configuration.OData.SessionSource"
+      },
+      "DebugModeExpirationDate": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Nullable": true,
+        "$Precision": 0
+      },
+      "InstallationId": {
+        "$Type": "Edm.Guid",
+        "$Nullable": true
+      },
+      "Platform": {
+        "$Type": "UiPath.Server.Configuration.OData.PlatformType"
+      },
+      "EndpointDetection": {
+        "$Nullable": true
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "LicenseErrorCode": {
+      "$Kind": "EnumType",
+      "NoLicense": 1,
+      "LicenseExpired": 2,
+      "LicenseUnregistered": 3,
+      "NoAvailableLicenses": 4,
+      "NotEnoughAvailableSlots": 5,
+      "NotEnoughRuntimeLicenses": 6,
+      "LicenseIsAlreadyInUse": 7,
+      "InvalidRequest": 8,
+      "SlotsExceedLicenseLimit": 9,
+      "RuntimeDisabled": 10,
+      "ExternalNotSupported": 11,
+      "UsageExceedsLicenseLimit": 12,
+      "LicenseNotCompatible": 13
+    },
+    "RobotSessionType": {
+      "$Kind": "EnumType",
+      "LongLived": 0,
+      "Ephemeral": 1
+    },
+    "SessionSource": {
+      "$Kind": "EnumType",
+      "Assistant": 0,
+      "StudioWeb": 1,
+      "StudioDesktop": 2
+    },
+    "SettingsDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "Name": {
+        "$MaxLength": 128
+      },
+      "Value": {
+        "$Nullable": true
+      },
+      "Scope": {
+        "$Type": "UiPath.Server.Configuration.OData.SettingScopes",
+        "$Nullable": true
+      },
+      "Id": {}
+    },
+    "SettingScopes": {
+      "$Kind": "EnumType",
+      "$IsFlags": true,
+      "Application": 1,
+      "Tenant": 2,
+      "User": 4,
+      "All": 7
+    },
     "SimpleFolderDto": {
       "$Kind": "ComplexType",
       "DisplayName": {
@@ -641,6 +2995,134 @@
       "Id": {
         "$Type": "Edm.Int64"
       }
+    },
+    "StartProcessDto": {
+      "$Kind": "ComplexType",
+      "ReleaseKey": {
+        "$Nullable": true
+      },
+      "Strategy": {
+        "$Type": "UiPath.Server.Configuration.OData.StartStrategy"
+      },
+      "RobotIds": {
+        "$Collection": true,
+        "$Type": "Edm.Int64"
+      },
+      "UserKeys": {
+        "$Collection": true,
+        "$Type": "Edm.Guid"
+      },
+      "MachineSessionIds": {
+        "$Collection": true,
+        "$Type": "Edm.Int64"
+      },
+      "NoOfRobots": {
+        "$Type": "Edm.Int32"
+      },
+      "JobsCount": {
+        "$Type": "Edm.Int32"
+      },
+      "Source": {
+        "$Type": "UiPath.Server.Configuration.OData.JobSource"
+      },
+      "JobPriority": {
+        "$Type": "UiPath.Server.Configuration.OData.JobPriority",
+        "$Nullable": true
+      },
+      "SpecificPriorityValue": {
+        "$Type": "Edm.Int32",
+        "$Nullable": true
+      },
+      "RuntimeType": {
+        "$Type": "UiPath.Server.Configuration.OData.RobotType",
+        "$Nullable": true
+      },
+      "InputArguments": {
+        "$Nullable": true,
+        "$MaxLength": 10000
+      },
+      "Reference": {
+        "$Nullable": true,
+        "$MaxLength": 128
+      },
+      "MachineRobots": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.MachineRobotDto",
+        "$Nullable": true
+      },
+      "TargetFramework": {
+        "$Type": "UiPath.Server.Configuration.OData.TargetFramework",
+        "$Nullable": true
+      },
+      "ResumeOnSameContext": {
+        "$Type": "Edm.Boolean"
+      },
+      "BatchExecutionKey": {
+        "$Type": "Edm.Guid",
+        "$Nullable": true
+      },
+      "RequiresUserInteraction": {
+        "$Type": "Edm.Boolean",
+        "$Nullable": true
+      },
+      "StopProcessExpression": {
+        "$Nullable": true
+      },
+      "StopStrategy": {
+        "$Type": "UiPath.Server.Configuration.OData.StopStrategy",
+        "$Nullable": true
+      },
+      "KillProcessExpression": {
+        "$Nullable": true
+      },
+      "RemoteControlAccess": {
+        "$Type": "UiPath.Server.Configuration.OData.RemoteControlAccess",
+        "$Nullable": true
+      },
+      "AlertPendingExpression": {
+        "$Nullable": true
+      },
+      "AlertRunningExpression": {
+        "$Nullable": true
+      },
+      "RunAsMe": {
+        "$Type": "Edm.Boolean"
+      }
+    },
+    "JobSource": {
+      "$Kind": "EnumType",
+      "Manual": 0,
+      "Schedule": 1,
+      "Queue": 2,
+      "StudioWeb": 3,
+      "IntegrationTrigger": 4,
+      "StudioDesktop": 5,
+      "AutomationOpsPipelines": 6
+    },
+    "MachineRobotDto": {
+      "$Kind": "ComplexType",
+      "MachineId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "MachineName": {
+        "$Nullable": true
+      },
+      "RobotId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "RobotUserName": {
+        "$Nullable": true
+      }
+    },
+    "StartStrategy": {
+      "$Kind": "EnumType",
+      "All": 0,
+      "Specific": 1,
+      "RobotCount": 2,
+      "JobsCount": 3,
+      "ModernJobsCount": 4
     },
     "StopStrategy": {
       "$Kind": "EnumType",
@@ -665,6 +3147,452 @@
       "Legacy": 0,
       "Windows": 1,
       "Portable": 2
+    },
+    "TenantDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "Name": {
+        "$Nullable": true
+      },
+      "Key": {
+        "$Nullable": true
+      },
+      "DisplayName": {
+        "$Nullable": true
+      },
+      "AdminEmailAddress": {
+        "$Nullable": true
+      },
+      "AdminName": {
+        "$Nullable": true
+      },
+      "AdminSurname": {
+        "$Nullable": true
+      },
+      "AdminUserKey": {
+        "$Nullable": true
+      },
+      "AdminPassword": {
+        "$Nullable": true
+      },
+      "LastLoginTime": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Nullable": true,
+        "$Precision": 0
+      },
+      "IsActive": {
+        "$Type": "Edm.Boolean"
+      },
+      "AcceptedDomainsList": {
+        "$Collection": true,
+        "$Nullable": true
+      },
+      "HasConnectionString": {
+        "$Type": "Edm.Boolean"
+      },
+      "ConnectionString": {
+        "$Nullable": true
+      },
+      "License": {
+        "$Type": "UiPath.Server.Configuration.OData.TenantLicenseDto",
+        "$Nullable": true
+      },
+      "AccountId": {
+        "$Nullable": true
+      },
+      "OrganizationName": {
+        "$Nullable": true
+      },
+      "Id": {
+        "$Type": "Edm.Int32"
+      }
+    },
+    "TenantLicenseDto": {
+      "$Kind": "ComplexType",
+      "HostLicenseId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "CreationTime": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Precision": 0
+      },
+      "Code": {
+        "$Nullable": true
+      },
+      "Allowed": {
+        "$Type": "UiPath.Server.Configuration.OData.LicenseFields",
+        "$Nullable": true
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "UserDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "Name": {
+        "$Nullable": true
+      },
+      "Surname": {
+        "$Nullable": true
+      },
+      "UserName": {
+        "$Nullable": true
+      },
+      "Domain": {
+        "$Nullable": true
+      },
+      "DirectoryIdentifier": {
+        "$Nullable": true
+      },
+      "FullName": {
+        "$Nullable": true
+      },
+      "EmailAddress": {
+        "$Nullable": true
+      },
+      "IsEmailConfirmed": {
+        "$Type": "Edm.Boolean"
+      },
+      "LastLoginTime": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Nullable": true,
+        "$Precision": 0
+      },
+      "IsActive": {
+        "$Type": "Edm.Boolean"
+      },
+      "CreationTime": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Precision": 0
+      },
+      "AuthenticationSource": {
+        "$Nullable": true
+      },
+      "Password": {
+        "$Nullable": true
+      },
+      "IsExternalLicensed": {
+        "$Type": "Edm.Boolean"
+      },
+      "RolesList": {
+        "$Collection": true,
+        "$Nullable": true
+      },
+      "LoginProviders": {
+        "$Collection": true,
+        "$Nullable": true
+      },
+      "TenantId": {
+        "$Type": "Edm.Int32",
+        "$Nullable": true
+      },
+      "TenancyName": {
+        "$Nullable": true
+      },
+      "TenantDisplayName": {
+        "$Nullable": true
+      },
+      "TenantKey": {
+        "$Nullable": true
+      },
+      "Type": {
+        "$Type": "UiPath.Server.Configuration.OData.UserType"
+      },
+      "ProvisionType": {
+        "$Type": "UiPath.Server.Configuration.OData.UserProvisionType"
+      },
+      "LicenseType": {
+        "$Type": "UiPath.Server.Configuration.OData.RobotType",
+        "$Nullable": true
+      },
+      "RobotProvision": {
+        "$Type": "UiPath.Server.Configuration.OData.AttendedRobotDto",
+        "$Nullable": true
+      },
+      "UnattendedRobot": {
+        "$Type": "UiPath.Server.Configuration.OData.UnattendedRobotDto",
+        "$Nullable": true
+      },
+      "NotificationSubscription": {
+        "$Type": "UiPath.Server.Configuration.OData.UserNotificationSubscription",
+        "$Nullable": true
+      },
+      "Key": {
+        "$Type": "Edm.Guid"
+      },
+      "MayHaveUserSession": {
+        "$Type": "Edm.Boolean"
+      },
+      "MayHaveRobotSession": {
+        "$Type": "Edm.Boolean"
+      },
+      "MayHaveUnattendedSession": {
+        "$Type": "Edm.Boolean"
+      },
+      "BypassBasicAuthRestriction": {
+        "$Type": "Edm.Boolean"
+      },
+      "MayHavePersonalWorkspace": {
+        "$Type": "Edm.Boolean"
+      },
+      "RestrictToPersonalWorkspace": {
+        "$Type": "Edm.Boolean"
+      },
+      "UpdatePolicy": {
+        "$Type": "UiPath.Server.Configuration.OData.UpdatePolicyDto",
+        "$Nullable": true
+      },
+      "AccountId": {
+        "$Nullable": true
+      },
+      "LastModificationTime": {
+        "$Type": "Edm.DateTimeOffset",
+        "$Nullable": true,
+        "$Precision": 0
+      },
+      "LastModifierUserId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "CreatorUserId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "AttendedRobotDto": {
+      "$Kind": "ComplexType",
+      "UserName": {
+        "$Nullable": true
+      },
+      "ExecutionSettings": {
+        "$Type": "UiPath.Server.Configuration.OData.ExecutionSettingsValues",
+        "$Nullable": true
+      },
+      "RobotId": {
+        "$Type": "Edm.Int64"
+      },
+      "RobotType": {
+        "$Type": "UiPath.Server.Configuration.OData.RobotType"
+      }
+    },
+    "ExecutionSettingsValues": {
+      "$Kind": "ComplexType",
+      "$OpenType": true
+    },
+    "UnattendedRobotDto": {
+      "$Kind": "ComplexType",
+      "UserName": {
+        "$Nullable": true
+      },
+      "Password": {
+        "$Nullable": true
+      },
+      "CredentialStoreId": {
+        "$Type": "Edm.Int64",
+        "$Nullable": true
+      },
+      "CredentialType": {
+        "$Type": "UiPath.Server.Configuration.OData.CredentialType",
+        "$Nullable": true
+      },
+      "CredentialExternalName": {
+        "$Nullable": true
+      },
+      "ExecutionSettings": {
+        "$Type": "UiPath.Server.Configuration.OData.ExecutionSettingsValues",
+        "$Nullable": true
+      },
+      "LimitConcurrentExecution": {
+        "$Type": "Edm.Boolean"
+      },
+      "RobotId": {
+        "$Type": "Edm.Int64"
+      },
+      "MachineMappingsCount": {
+        "$Type": "Edm.Int32"
+      }
+    },
+    "CredentialType": {
+      "$Kind": "EnumType",
+      "Default": 0,
+      "SmartCard": 1,
+      "NCipher": 2,
+      "SafeNet": 3,
+      "NoCredential": 4
+    },
+    "UpdatePolicyDto": {
+      "$Kind": "ComplexType",
+      "Type": {
+        "$Type": "UiPath.Server.Configuration.OData.PolicyType"
+      },
+      "SpecificVersion": {
+        "$Nullable": true
+      }
+    },
+    "PolicyType": {
+      "$Kind": "EnumType",
+      "None": 0,
+      "SpecificVersion": 1,
+      "LatestVersion": 2,
+      "LatestPatch": 3
+    },
+    "UserNotificationSubscription": {
+      "$Kind": "ComplexType",
+      "Queues": {
+        "$Type": "Edm.Boolean"
+      },
+      "Robots": {
+        "$Type": "Edm.Boolean"
+      },
+      "Jobs": {
+        "$Type": "Edm.Boolean"
+      },
+      "Schedules": {
+        "$Type": "Edm.Boolean"
+      },
+      "Tasks": {
+        "$Type": "Edm.Boolean"
+      },
+      "QueueItems": {
+        "$Type": "Edm.Boolean"
+      },
+      "Insights": {
+        "$Type": "Edm.Boolean"
+      },
+      "CloudRobots": {
+        "$Type": "Edm.Boolean"
+      },
+      "Serverless": {
+        "$Type": "Edm.Boolean"
+      },
+      "Export": {
+        "$Type": "Edm.Boolean"
+      }
+    },
+    "UserPermissionsCollection": {
+      "$Kind": "ComplexType",
+      "UserId": {
+        "$Type": "Edm.Int64"
+      },
+      "Permissions": {
+        "$Collection": true,
+        "$Nullable": true
+      }
+    },
+    "UserProvisionType": {
+      "$Kind": "EnumType",
+      "Manual": 0,
+      "Automatic": 1
+    },
+    "UserRolesDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "UserEntity": {
+        "$Type": "UiPath.Server.Configuration.OData.UserEntityDto",
+        "$Nullable": true
+      },
+      "Roles": {
+        "$Collection": true,
+        "$Type": "UiPath.Server.Configuration.OData.SimpleRoleDto",
+        "$Nullable": true
+      },
+      "HasAlertsEnabled": {
+        "$Type": "Edm.Boolean",
+        "$Nullable": true
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "SimpleRoleDto": {
+      "$Kind": "ComplexType",
+      "$BaseType": "UiPath.Server.Configuration.OData.BaseRoleDto",
+      "Origin": {
+        "$Type": "UiPath.Server.Configuration.OData.RoleOrigin"
+      },
+      "RoleType": {
+        "$Type": "UiPath.Server.Configuration.OData.RoleType",
+        "$Nullable": true
+      },
+      "InheritedFromFolder": {
+        "$Type": "UiPath.Server.Configuration.OData.SimpleFolderDto",
+        "$Nullable": true
+      }
+    },
+    "BaseRoleDto": {
+      "$Kind": "ComplexType",
+      "Name": {
+        "$Nullable": true
+      },
+      "Id": {
+        "$Type": "Edm.Int32"
+      }
+    },
+    "RoleOrigin": {
+      "$Kind": "EnumType",
+      "Assigned": 0,
+      "Inherited": 1
+    },
+    "UserEntityDto": {
+      "$Kind": "ComplexType",
+      "$BaseType": "UiPath.Server.Configuration.OData.SimpleUserEntityDto",
+      "FullName": {
+        "$Nullable": true
+      },
+      "AuthenticationSource": {
+        "$Nullable": true
+      }
+    },
+    "SimpleUserEntityDto": {
+      "$Kind": "ComplexType",
+      "UserName": {
+        "$Nullable": true
+      },
+      "IsInherited": {
+        "$Type": "Edm.Boolean"
+      },
+      "MayHaveAttended": {
+        "$Type": "Edm.Boolean"
+      },
+      "MayHaveUnattended": {
+        "$Type": "Edm.Boolean"
+      },
+      "Type": {
+        "$Type": "UiPath.Server.Configuration.OData.UserType"
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
+      }
+    },
+    "UserType": {
+      "$Kind": "EnumType",
+      "User": 0,
+      "Robot": 1,
+      "DirectoryUser": 2,
+      "DirectoryGroup": 3,
+      "DirectoryRobot": 4,
+      "DirectoryExternalApplication": 5
+    },
+    "ValidationResultDto": {
+      "$Kind": "ComplexType",
+      "IsValid": {
+        "$Type": "Edm.Boolean"
+      },
+      "Errors": {
+        "$Collection": true,
+        "$Nullable": true
+      }
     }
   },
   "UiPathODataSvc": {
@@ -685,6 +3613,68 @@
           "$Nullable": true
         }
       }
+    ],
+    "StartTransaction": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Collection": true,
+            "$Type": "UiPath.Server.Configuration.OData.QueueItemDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Type": "UiPath.Server.Configuration.OData.QueueItemDto",
+          "$Nullable": true
+        }
+      }
+    ],
+    "SetTransactionProgress": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.QueueItemDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "SetTransactionResult": [
+      {
+        "$Kind": "Action",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.QueueItemDto",
+            "$Nullable": true
+          }
+        ]
+      }
+    ],
+    "GetItemProcessingHistory": [
+      {
+        "$Kind": "Function",
+        "$IsBound": true,
+        "$Parameter": [
+          {
+            "$Name": "bindingParameter",
+            "$Type": "UiPath.Server.Configuration.OData.QueueItemDto",
+            "$Nullable": true
+          }
+        ],
+        "$ReturnType": {
+          "$Collection": true,
+          "$Type": "UiPath.Server.Configuration.OData.QueueItemDto",
+          "$Nullable": true
+        }
+      }
     ]
   },
   "UiPath.Orchestrator.Application.Dto.Folders": {
@@ -697,6 +3687,29 @@
       },
       "TotalFoldersCount": {
         "$Type": "Edm.Int32"
+      }
+    }
+  },
+  "UiPath.Orchestrator.Application.Dto.Permissions": {
+    "PermissionDto": {
+      "$Kind": "EntityType",
+      "$Key": [
+        "Id"
+      ],
+      "Name": {
+        "$Nullable": true
+      },
+      "IsGranted": {
+        "$Type": "Edm.Boolean"
+      },
+      "RoleId": {
+        "$Type": "Edm.Int32"
+      },
+      "Scope": {
+        "$Type": "UiPath.Server.Configuration.OData.PermissionScopes"
+      },
+      "Id": {
+        "$Type": "Edm.Int64"
       }
     }
   },
@@ -802,6 +3815,10 @@
         "$Type": "Edm.Int64",
         "$Nullable": true
       },
+      "InputArguments": {
+        "$Nullable": true,
+        "$MaxLength": 10000
+      },
       "ProcessType": {
         "$Type": "UiPath.Server.Configuration.OData.ProcessType"
       },
@@ -820,6 +3837,9 @@
       },
       "AutoUpdate": {
         "$Type": "Edm.Boolean"
+      },
+      "FeedId": {
+        "$Type": "Edm.Guid"
       },
       "JobPriority": {
         "$Type": "UiPath.Server.Configuration.OData.JobPriority",

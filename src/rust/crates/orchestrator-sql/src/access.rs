@@ -88,3 +88,73 @@ pub async fn has_folder_permission(
     }
     Ok(client && user)
 }
+
+/// Evaluate explicit tenant-level grants (`dbo.UserRoles` / `dbo.Permissions`).
+/// Returns the active numeric `dbo.Tenants.Id` when every identity on the token
+/// holds the permission without an explicit denial.
+pub async fn has_tenant_permission(
+    db: &Database,
+    tenant: Uuid,
+    client_id: Option<&str>,
+    subject: Option<Uuid>,
+    permission: &str,
+) -> Result<Option<i32>, DbError> {
+    if client_id.is_none() && subject.is_none() {
+        return Ok(None);
+    }
+    let mut connection = db.connect().await?;
+    let rows = connection
+        .query(
+            include_str!("tenant_permission.sql"),
+            &[&tenant, &client_id, &subject, &permission],
+        )
+        .await?
+        .into_first_result()
+        .await?;
+    let mut tenant_id = None;
+    let mut client = client_id.is_none();
+    let mut user = subject.is_none();
+    for row in rows {
+        if tenant_id.is_none() {
+            tenant_id = row.try_get::<i32, _>(0)?;
+        }
+        if row.try_get::<bool, _>(1)? == Some(true) {
+            client = true;
+        }
+        if row.try_get::<bool, _>(2)? == Some(true) {
+            user = true;
+        }
+    }
+    if client && user {
+        Ok(tenant_id)
+    } else {
+        Ok(None)
+    }
+}
+
+/// List effective permission names held by the caller either globally at tenant level
+/// (`folder_id == None`) or inside a specific folder (`folder_id == Some(id)`).
+pub async fn list_effective_permissions(
+    db: &Database,
+    tenant: Uuid,
+    folder_id: Option<i64>,
+    client_id: Option<&str>,
+    subject: Option<Uuid>,
+) -> Result<Vec<String>, DbError> {
+    if client_id.is_none() && subject.is_none() {
+        return Ok(vec![]);
+    }
+    let mut connection = db.connect().await?;
+    let rows = connection
+        .query(
+            include_str!("list_permissions.sql"),
+            &[&tenant, &folder_id, &client_id, &subject],
+        )
+        .await?
+        .into_first_result()
+        .await?;
+    Ok(rows
+        .into_iter()
+        .filter_map(|r| r.try_get::<&str, _>(0).ok().flatten().map(str::to_owned))
+        .collect())
+}

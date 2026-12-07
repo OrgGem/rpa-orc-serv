@@ -4,7 +4,10 @@ pub use tiberius;
 use tokio::net::TcpStream;
 use tokio_util::compat::{Compat, TokioAsyncWriteCompatExt};
 mod access;
-pub use access::{Folder, FolderSelector, folder_context, has_folder_permission, resolve_folder};
+pub use access::{
+    Folder, FolderSelector, folder_context, has_folder_permission, has_tenant_permission,
+    list_effective_permissions, resolve_folder,
+};
 
 pub type Connection = tiberius::Client<Compat<TcpStream>>;
 

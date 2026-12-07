@@ -26,15 +26,17 @@ pub async fn enqueue(
     entity_key: Uuid,
     data: &Value,
 ) -> Result<(), ApiError> {
-    let (topic, state) = match kind {
-        "entity.created" => ("entities.create", 1),
-        "entity.updated" => ("entities.update", 3),
-        "entity.deleted" => ("entities.delete", 2),
-        "entity.linked" => ("entities.link", 3),
-        "entity.unlinked" => ("entities.unlink", 3),
+    let (event, topic, state) = match kind {
+        "entity.created" => ("com.uipath.resourcecatalog.entity.created", "entities.create", 1),
+        "entity.updated" => ("com.uipath.resourcecatalog.entity.updated", "entities.update", 3),
+        "entity.deleted" => ("com.uipath.resourcecatalog.entity.deleted", "entities.delete", 2),
+        "entity.linked" => ("com.uipath.resourcecatalog.entity.linked", "entities.link", 3),
+        "entity.unlinked" => ("com.uipath.resourcecatalog.entity.unlinked", "entities.unlink", 3),
+        "folder.created" => ("com.uipath.orchestrator.folder.created", "folders.create", 1),
+        "folder.updated" => ("com.uipath.orchestrator.folder.updated", "folders.update", 3),
+        "folder.deleted" => ("com.uipath.orchestrator.folder.deleted", "folders.delete", 2),
         _ => return Err(ApiError::bad("Unknown Resource Catalog event type.")),
     };
-    let event = format!("com.uipath.resourcecatalog.{kind}");
     let id = Uuid::new_v4();
     let payload = serde_json::to_string(data).map_err(|_| ApiError::internal())?;
     conn.execute(

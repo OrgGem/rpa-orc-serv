@@ -10,6 +10,7 @@ mod tests;
 pub use directory::{LocalIdentity, ResolvedIdentity, TenantDirectory, TenantRegistration};
 use discovery::SigningKeys;
 use jsonwebtoken::{Algorithm, Validation, decode, decode_header};
+pub use provider::password::{hash_password, verify_password};
 pub use provider::{ClientRegistration, IssuerConfig, Provider, ProviderError};
 use reqwest::{Client, Url};
 use serde::{Deserialize, Serialize};
@@ -71,6 +72,8 @@ pub struct TokenIdentity {
     pub partition_id: Uuid,
     pub subject: Option<String>,
     pub client_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_template_type: Option<String>,
     pub scopes: Vec<String>,
 }
 
@@ -128,6 +131,26 @@ impl Verifier {
         self.validated_claims(self.audiences.for_scheme(scheme), token)
             .await?
             .identity(scheme)
+    }
+
+    /// Validate a machine client-credentials access token (`MachineAccessToken` scheme).
+    /// Matches `MachineAccessTokenAuthenticationHandler`: requires `prt_id`, `client_id`
+    /// and `client_template_type == "0"`.
+    pub async fn verify_machine(&self, token: &str) -> Result<TokenIdentity, AuthError> {
+        for scheme in [Scheme::User, Scheme::OAuth] {
+            match self.validated_claims(self.audiences.for_scheme(scheme), token).await {
+                Ok(claims) => {
+                    let identity = claims.identity(Scheme::OAuth)?;
+                    if identity.client_template_type.as_deref() == Some("0") {
+                        return Ok(identity);
+                    }
+                    return Err(AuthError::InvalidToken);
+                }
+                Err(AuthError::InvalidToken) => continue,
+                Err(err) => return Err(err),
+            }
+        }
+        Err(AuthError::InvalidToken)
     }
 
     /// `audience` is the API's configured audience, selected by the server.
@@ -231,6 +254,7 @@ struct Claims {
     account_id: Option<ClaimValues>,
     sub: Option<ClaimValues>,
     client_id: Option<ClaimValues>,
+    client_template_type: Option<ClaimValues>,
     scope: Option<ClaimValues>,
 }
 
@@ -258,6 +282,7 @@ impl Claims {
             .ok_or(AuthError::InvalidToken)?;
         let subject = ClaimValues::one(self.sub)?;
         let client_id = ClaimValues::one(self.client_id)?;
+        let client_template_type = ClaimValues::one(self.client_template_type)?;
         if scheme == Scheme::User && subject.as_deref().and_then(principal_guid).is_none()
             || scheme == Scheme::OAuth && client_id.is_none()
         {
@@ -269,6 +294,7 @@ impl Claims {
             partition_id,
             subject,
             client_id,
+            client_template_type,
             scopes,
         })
     }

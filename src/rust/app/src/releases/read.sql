@@ -15,6 +15,7 @@ SELECT (SELECT COUNT_BIG(*) FROM @matched) AS total, COALESCE((
          CASE r.TargetFramework WHEN 0 THEN 'Legacy' WHEN 1 THEN 'Windows' WHEN 2 THEN 'Portable' END AS TargetFramework,
          CASE r.RobotSize WHEN 10 THEN 'Small' WHEN 20 THEN 'Standard' WHEN 30 THEN 'Medium' WHEN 40 THEN 'Large' END AS RobotSize,
          CASE r.RemoteControlAccess WHEN 0 THEN 'None' WHEN 1 THEN 'ReadOnly' WHEN 2 THEN 'Full' END AS RemoteControlAccess,
+         LOWER(CONVERT(char(36),r.FeedId)) AS FeedId,r.InputArguments,
          CONVERT(varchar(23),r.LastModificationTime,126)+'Z' AS LastModificationTime,r.LastModifierUserId,
          CONVERT(varchar(23),r.CreationTime,126)+'Z' AS CreationTime,r.CreatorUserId
   FROM dbo.Releases r JOIN @matched m ON m.Id=r.Id

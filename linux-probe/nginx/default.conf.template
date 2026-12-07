@@ -1,0 +1,48 @@
+resolver 127.0.0.11 valid=10s ipv6=off;
+upstream uipath_orchestrator {
+    zone uipath_orchestrator 64k;
+    server orchestrator:${UIPATH_ORCH_PORT} resolve;
+}
+upstream uipath_identity {
+    zone uipath_identity 64k;
+    server orchestrator:${UIPATH_IDENTITY_PORT} resolve;
+}
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      '';
+}
+# OAuth callback query strings may contain authorization codes.
+log_format uipath '$remote_addr "$request_method $uri" $status upstream=$upstream_status';
+ssl_certificate /run/edge-tls/tls.crt;
+ssl_certificate_key /run/edge-tls/tls.key;
+ssl_protocols TLSv1.2 TLSv1.3;
+proxy_ssl_server_name on;
+proxy_ssl_name ${UIPATH_UPSTREAM_TLS_NAME};
+proxy_ssl_trusted_certificate /run/upstream-ca.pem;
+proxy_ssl_verify on;
+proxy_ssl_verify_depth 5;
+proxy_http_version 1.1;
+proxy_set_header Host $http_host;
+proxy_set_header X-Forwarded-Host $http_host;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_set_header X-Forwarded-Port $server_port;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header Upgrade $http_upgrade;
+proxy_set_header Connection $connection_upgrade;
+proxy_redirect off;
+proxy_read_timeout ${UIPATH_PROXY_TIMEOUT};
+proxy_send_timeout ${UIPATH_PROXY_TIMEOUT};
+client_max_body_size ${UIPATH_MAX_BODY_SIZE};
+
+server {
+    access_log /var/log/nginx/access.log uipath;
+    listen ${UIPATH_ORCH_PORT} ssl;
+    server_name ${UIPATH_PUBLIC_HOST};
+    location / { proxy_pass https://uipath_orchestrator; }
+}
+server {
+    access_log /var/log/nginx/access.log uipath;
+    listen ${UIPATH_IDENTITY_PORT} ssl;
+    server_name ${UIPATH_PUBLIC_HOST};
+    location / { proxy_pass https://uipath_identity; }
+}

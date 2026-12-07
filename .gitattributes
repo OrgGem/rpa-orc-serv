@@ -1,0 +1,2 @@
+# These scripts run in Linux containers, including from Windows bind mounts.
+*.sh text eol=lf

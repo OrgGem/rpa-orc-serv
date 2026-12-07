@@ -1,0 +1,11 @@
+services:
+  nginx:
+    environment:
+      UIPATH_LEGACY_IDENTITY_PORT: ${UIPATH_LEGACY_IDENTITY_PORT:-18444}
+    volumes:
+      - ./nginx/legacy-listen.conf.template:/etc/nginx/templates/uipath-listeners/legacy.conf.template:ro
+    ports:
+      - "${UIPATH_LAB_LAN_IP:?Set UIPATH_LAB_LAN_IP}:${UIPATH_PUBLIC_PORT:-18443}:${UIPATH_PUBLIC_PORT:-18443}"
+      # Accept the previous Identity endpoint for existing local/LAN clients.
+      - "${UIPATH_BIND_IP:-127.0.0.1}:${UIPATH_LEGACY_IDENTITY_PORT:-18444}:${UIPATH_LEGACY_IDENTITY_PORT:-18444}"
+      - "${UIPATH_LAB_LAN_IP}:${UIPATH_LEGACY_IDENTITY_PORT:-18444}:${UIPATH_LEGACY_IDENTITY_PORT:-18444}"

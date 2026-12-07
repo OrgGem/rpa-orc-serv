@@ -1,0 +1,10 @@
+{
+  "NLog": {
+    "targets": {
+      "console": { "type": "Console", "layout": "${level} ${message} ${exception:format=tostring}" }
+    },
+    "rules": [
+      { "logger": "*", "minLevel": "Info", "writeTo": "console" }
+    ]
+  }
+}

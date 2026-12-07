@@ -1,0 +1,24 @@
+# Application project when an independent Nginx owns the public listener.
+services:
+  nginx:
+    profiles: [bundled-proxy]
+  orchestrator:
+    environment:
+      UIPATH_ORCH_PORT: ${UIPATH_BACKEND_ORCH_PORT:-28443}
+      UIPATH_IDENTITY_PORT: ${UIPATH_BACKEND_IDENTITY_PORT:-18444}
+      UIPATH_PUBLIC_PORT: ${UIPATH_PUBLIC_PORT:-18443}
+      UIPATH_UPSTREAM_TLS_NAME: ${UIPATH_UPSTREAM_TLS_NAME:-orchestrator}
+      UIPATH_LOOPBACK_PROXY: ${UIPATH_PROXY_ALIAS:-uipath-edge}
+      UIPATH_MOUNTED_SIGNER: "true"
+    volumes:
+      - ${UIPATH_IDENTITY_SIGNING_DIR:-${UIPATH_LAB_CONFIG}/identity-signing}:/run/uipath-lab:ro
+      - ${UIPATH_BACKEND_TLS_DIR:-${UIPATH_LAB_CONFIG}/backend-tls}:/run/uipath-backend-tls:ro
+      - ${UIPATH_PUBLIC_CA_FILE:-${UIPATH_LAB_CONFIG}/tls/ca.pem}:/run/uipath-public-ca.pem:ro
+    networks:
+      frontend:
+        aliases: ["${UIPATH_UPSTREAM_HOST:-orchestrator}"]
+      database: {}
+networks:
+  frontend:
+    external: true
+    name: ${UIPATH_PROXY_NETWORK:-uipath-proxy}

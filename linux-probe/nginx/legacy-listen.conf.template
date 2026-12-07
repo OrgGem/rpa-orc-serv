@@ -1,0 +1,1 @@
+listen ${UIPATH_LEGACY_IDENTITY_PORT} ssl;

@@ -1,0 +1,24 @@
+# Source rewrite in progress
+/src/
+
+# Local analysis tools and exports
+/rea/
+/codex-*.cmd
+/*.tar
+/*.zip
+/linux-probe/*-jobs.png
+
+# Per-deployment configuration and credentials
+.env
+.env.*
+*.env
+!.env.example
+!*.env.example
+*.credential.xml
+identity-seed.json
+pfx-password
+*.pfx
+*.key
+/linux-probe/client/uipath-lab-ca.cer
+/config/
+/linux-probe/config/

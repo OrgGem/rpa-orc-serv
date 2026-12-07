@@ -1,0 +1,43 @@
+name: uipath-linux-proxy
+services:
+  nginx:
+    image: ${UIPATH_NGINX_IMAGE:-nginx:stable-alpine@sha256:901e593c95dc85f5a729f5765516321366ef4ac401821431d408897e95287d0a}
+    ports:
+      - "${UIPATH_BIND_IP:-127.0.0.1}:${UIPATH_PUBLIC_PORT:-18443}:${UIPATH_PUBLIC_PORT:-18443}"
+    environment:
+      NGINX_ENVSUBST_FILTER: ^UIPATH_
+      UIPATH_PUBLIC_HOST: ${UIPATH_PUBLIC_HOST:-localhost}
+      UIPATH_PUBLIC_PORT: ${UIPATH_PUBLIC_PORT:-18443}
+      UIPATH_IDENTITY_PATH: ${UIPATH_IDENTITY_PATH:-/identity}
+      UIPATH_UPSTREAM_HOST: ${UIPATH_UPSTREAM_HOST:-orchestrator}
+      UIPATH_BACKEND_ORCH_PORT: ${UIPATH_BACKEND_ORCH_PORT:-28443}
+      UIPATH_BACKEND_IDENTITY_PORT: ${UIPATH_BACKEND_IDENTITY_PORT:-18444}
+      UIPATH_UPSTREAM_TLS_NAME: ${UIPATH_UPSTREAM_TLS_NAME:-orchestrator}
+      UIPATH_MAX_BODY_SIZE: ${UIPATH_MAX_BODY_SIZE:-100m}
+      UIPATH_PROXY_TIMEOUT: ${UIPATH_PROXY_TIMEOUT:-300s}
+      UIPATH_EDGE_CERT: ${UIPATH_EDGE_CERT:-/run/edge-tls/tls.crt}
+      UIPATH_EDGE_KEY: ${UIPATH_EDGE_KEY:-/run/edge-tls/tls.key}
+      UIPATH_UPSTREAM_CA: ${UIPATH_UPSTREAM_CA:-/run/upstream-ca.pem}
+    volumes:
+      - ./nginx/external.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${UIPATH_NGINX_TLS_DIR:-${UIPATH_LAB_CONFIG:?Set UIPATH_LAB_CONFIG}/nginx-tls}:/run/edge-tls:ro
+      - ${UIPATH_PUBLIC_CA_FILE:-${UIPATH_LAB_CONFIG}/tls/ca.pem}:/run/public-ca.pem:ro
+      - ${UIPATH_UPSTREAM_CA_FILE:-${UIPATH_BACKEND_TLS_DIR:-${UIPATH_LAB_CONFIG}/backend-tls}/ca.pem}:${UIPATH_UPSTREAM_CA:-/run/upstream-ca.pem}:ro
+    networks:
+      frontend:
+        aliases: ["${UIPATH_PROXY_ALIAS:-uipath-edge}", "${UIPATH_PUBLIC_HOST:-localhost}"]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          for path in /api/status "$${UIPATH_IDENTITY_PATH}/.well-known/openid-configuration"; do
+          curl -fsS --noproxy '*' --cacert /run/public-ca.pem --resolve "$${UIPATH_PUBLIC_HOST}:$${UIPATH_PUBLIC_PORT}:127.0.0.1"
+          "https://$${UIPATH_PUBLIC_HOST}:$${UIPATH_PUBLIC_PORT}$$path" -o /dev/null || exit 1; done
+      interval: 15s
+      start_period: 90s
+      timeout: 10s
+      retries: 3
+networks:
+  frontend:
+    external: true
+    name: ${UIPATH_PROXY_NETWORK:-uipath-proxy}

@@ -1,0 +1,69 @@
+name: uipath-linux-lab
+services:
+  nginx:
+    image: ${UIPATH_NGINX_IMAGE:-nginx:stable-alpine@sha256:901e593c95dc85f5a729f5765516321366ef4ac401821431d408897e95287d0a}
+    depends_on:
+      orchestrator:
+        condition: service_started
+    ports:
+      - "${UIPATH_BIND_IP:-127.0.0.1}:${UIPATH_ORCH_PORT:-18443}:${UIPATH_ORCH_PORT:-18443}"
+      - "${UIPATH_BIND_IP:-127.0.0.1}:${UIPATH_IDENTITY_PORT:-18444}:${UIPATH_IDENTITY_PORT:-18444}"
+    environment:
+      NGINX_ENVSUBST_FILTER: ^UIPATH_
+      UIPATH_PUBLIC_HOST: ${UIPATH_PUBLIC_HOST:-localhost}
+      UIPATH_ORCH_PORT: ${UIPATH_ORCH_PORT:-18443}
+      UIPATH_IDENTITY_PORT: ${UIPATH_IDENTITY_PORT:-18444}
+      UIPATH_IDENTITY_PATH: ${UIPATH_IDENTITY_PATH:-/identity}
+      UIPATH_UPSTREAM_TLS_NAME: ${UIPATH_UPSTREAM_TLS_NAME:-localhost}
+      UIPATH_MAX_BODY_SIZE: ${UIPATH_MAX_BODY_SIZE:-100m}
+      UIPATH_PROXY_TIMEOUT: ${UIPATH_PROXY_TIMEOUT:-300s}
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${UIPATH_NGINX_TLS_DIR:-${UIPATH_LAB_CONFIG:?Set UIPATH_LAB_CONFIG}/nginx-tls}:/run/edge-tls:ro
+      - ${UIPATH_BACKEND_TLS_DIR:-${UIPATH_LAB_CONFIG}/tls}/ca.pem:/run/upstream-ca.pem:ro
+    networks:
+      frontend:
+        aliases: ["${UIPATH_PUBLIC_HOST:-localhost}"]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS --noproxy '*' --cacert /run/edge-tls/ca.pem --resolve "$${UIPATH_PUBLIC_HOST}:$${UIPATH_ORCH_PORT}:127.0.0.1" "https://$${UIPATH_PUBLIC_HOST}:$${UIPATH_ORCH_PORT}/api/status" -o /dev/null &&
+          curl -fsS --noproxy '*' --cacert /run/edge-tls/ca.pem --resolve "$${UIPATH_PUBLIC_HOST}:$${UIPATH_IDENTITY_PORT}:127.0.0.1" "https://$${UIPATH_PUBLIC_HOST}:$${UIPATH_IDENTITY_PORT}$${UIPATH_IDENTITY_PATH}/.well-known/openid-configuration" -o /dev/null
+      interval: 15s
+      start_period: 90s
+      timeout: 10s
+      retries: 3
+  orchestrator:
+    image: ${UIPATH_APP_IMAGE:-local/uipath-orchestrator:23.4.0-linux-lab}
+    command: ["suite"]
+    init: true
+    stop_grace_period: 25s
+    env_file:
+      - path: ${UIPATH_SETTINGS_ENV:-./settings.env}
+        required: false
+        format: raw
+    environment:
+      UIPATH_PUBLIC_HOST: ${UIPATH_PUBLIC_HOST:-localhost}
+      UIPATH_ORCH_PORT: ${UIPATH_ORCH_PORT:-18443}
+      UIPATH_IDENTITY_PORT: ${UIPATH_IDENTITY_PORT:-18444}
+      UIPATH_IDENTITY_PATH: ${UIPATH_IDENTITY_PATH:-/identity}
+      UIPATH_UPSTREAM_TLS_NAME: ${UIPATH_UPSTREAM_TLS_NAME:-localhost}
+    tmpfs:
+      - /run/uipath-runtime:uid=65534,gid=65534,mode=0700
+    volumes:
+      - ${UIPATH_LAB_CONFIG:?Set UIPATH_LAB_CONFIG}/tls:/run/uipath-lab:ro
+      - ${UIPATH_BACKEND_TLS_DIR:-${UIPATH_LAB_CONFIG}/tls}:/run/uipath-backend-tls:ro
+      - ${UIPATH_LAB_CONFIG}/orchestrator.config:/run/uipath-base/orchestrator.config:ro
+      - ${UIPATH_LAB_CONFIG}/identity.json:/run/uipath-base/identity.json:ro
+      - ${UIPATH_LAB_CONFIG}/catalog.json:/run/uipath-base/catalog.json:ro
+      - ${UIPATH_LAB_CONFIG}/webhooks.json:/run/uipath-base/webhooks.json:ro
+      - app-data:/var/lib/uipath
+    networks: [frontend, database]
+volumes:
+  app-data:
+networks:
+  frontend: {}
+  database:
+    external: true
+    name: ${UIPATH_SQL_NETWORK:-mssql_default}

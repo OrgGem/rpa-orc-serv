@@ -1,0 +1,11 @@
+{
+  "bind": "127.0.0.1:28082",
+  "databaseEnv": "UIPATH_CATALOG_SQL",
+  "orchestratorDatabaseEnv": "UIPATH_ORCHESTRATOR_SQL",
+  "authority": "https://localhost:28081/identity",
+  "audience": "catalog",
+  "s2sAudience": "catalog-s2s",
+  "caPem": "ca.pem",
+  "tlsCertificate": "localhost-chain.pem",
+  "tlsPrivateKey": "localhost-tls-key.pem"
+}

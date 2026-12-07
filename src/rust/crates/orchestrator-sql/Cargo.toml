@@ -1,0 +1,15 @@
+[package]
+name = "orchestrator-sql"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+thiserror = "2"
+tiberius = { version = "0.12.3", default-features = false, features = ["tds73", "native-tls", "chrono"] }
+tokio = { version = "1", features = ["net", "time"] }
+tokio-util = { version = "0.7", features = ["compat"] }
+uuid = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }

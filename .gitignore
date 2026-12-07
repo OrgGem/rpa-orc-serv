@@ -1,5 +1,8 @@
 # Source rewrite in progress
-/src/
+/src/*
+!/src/rust/
+/src/rust/target/
+/src/rust/**/__pycache__/
 
 # Local analysis tools and exports
 /rea/

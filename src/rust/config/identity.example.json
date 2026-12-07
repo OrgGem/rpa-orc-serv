@@ -1,0 +1,6 @@
+{
+  "issuer": "https://localhost:28081/identity",
+  "signing_key_pem_file": "identity-signing.pem",
+  "key_id": "identity-rs256",
+  "database_env": "UIPATH_IDENTITY_SQL"
+}

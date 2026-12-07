@@ -1,0 +1,3 @@
+[workspace]
+members = ["app", "crates/orchestrator-core", "crates/orchestrator-identity", "crates/orchestrator-catalog", "crates/orchestrator-sql"]
+resolver = "2"

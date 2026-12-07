@@ -1,0 +1,21 @@
+{
+  "bind": "127.0.0.1:28080",
+  "public_url": "https://localhost:28080",
+  "identity_authority": "https://localhost:28081/identity",
+  "database_env": "UIPATH_ORCHESTRATOR_SQL",
+  "ca_pem": "ca.pem",
+  "tls_certificate": "localhost-chain.pem",
+  "tls_private_key": "localhost-tls-key.pem",
+  "asset_encryption_enabled": true,
+  "queue_max_specific_data_kib": 1024,
+  "catalog": {
+    "message_url": "https://localhost:28082/api/messagebus",
+    "publishers": [
+      {
+        "tenant": "00000000-0000-4000-8000-000000000011",
+        "client_id": "port-catalog-publisher",
+        "secret_env": "UIPATH_CATALOG_PUBLISHER_SECRET"
+      }
+    ]
+  }
+}

@@ -1,9 +1,9 @@
 //! Queue admission and folder-scoped transaction discovery on the 23.4 tables.
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, FromRequest, RawQuery, Request, State},
+    extract::{DefaultBodyLimit, FromRequest, Path, RawQuery, Request, State},
     http::{HeaderMap, HeaderValue, StatusCode, header},
-    response::Response,
+    response::{IntoResponse, Response},
     routing::{get as get_route, post},
 };
 use chrono::{DateTime, Datelike, NaiveDate, Timelike, Utc};
@@ -14,9 +14,9 @@ use url::form_urlencoded;
 use uuid::Uuid;
 
 use crate::{
-    access::{Access, ApiError},
+    access::{ApiError, json_body},
     odata::{Options, string_literal},
-    service::{App, Services},
+    service::{App, Services, entity_id},
 };
 
 #[cfg(test)]
@@ -26,8 +26,15 @@ mod tests;
 pub fn routes() -> Router<App> {
     Router::new()
         .route("/odata/Queues/UiPathODataSvc.AddQueueItem", post(add))
+        .route(
+            "/odata/Queues/UiPathODataSvc.StartTransaction",
+            post(start_transaction),
+        )
         .route("/odata/QueueItems", get_route(list))
-        .route("/odata/QueueDefinitions", get_route(list_definitions))
+        .route(
+            "/odata/QueueDefinitions",
+            get_route(list_definitions).post(create_definition),
+        )
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -208,12 +215,12 @@ async fn query(
     id: Option<i64>,
     raw: Option<&str>,
 ) -> Result<Response, ApiError> {
-    let access = s.access(h, "OR.Queues.Read", "Queues.View").await?;
-    if entity == Entity::Items {
-        access
-            .check(&s.db, access.folder.key, "Transactions.View")
-            .await?;
-    }
+    let perms: &[&str] = if entity == Entity::Items {
+        &["Queues.View", "Transactions.View"]
+    } else {
+        &["Queues.View"]
+    };
+    let access = s.workflow_access(h, "OR.Queues.Read", perms).await?;
     let (opt, mut filter) = options(entity, raw, id.is_some())?;
     if id.is_some() {
         filter.id = id;
@@ -333,6 +340,18 @@ fn datetime(value: Option<DateTime<Utc>>) -> Result<Option<String>, ApiError> {
         .transpose()
 }
 
+fn encode_dynamic_properties(map: Option<Map<String, Value>>) -> String {
+    let content = map
+        .map(|m| json!({"DynamicProperties": m}))
+        .unwrap_or(Value::Null);
+    // JSON.NET's default string escaping additionally escapes these three Unicode line separators.
+    content
+        .to_string()
+        .replace('\u{0085}', "\\u0085")
+        .replace('\u{2028}', "\\u2028")
+        .replace('\u{2029}', "\\u2029")
+}
+
 impl ItemData {
     fn validate(self, max_kib: u32) -> Result<Admission, ApiError> {
         if self
@@ -354,16 +373,7 @@ impl ItemData {
             )
             .with_code(1000));
         }
-        let content = self
-            .specific_content
-            .map(|m| json!({"DynamicProperties":m}))
-            .unwrap_or(Value::Null);
-        // JSON.NET's default string escaping additionally escapes these three Unicode line separators.
-        let specific = content
-            .to_string()
-            .replace('\u{0085}', "\\u0085")
-            .replace('\u{2028}', "\\u2028")
-            .replace('\u{2029}', "\\u2029");
+        let specific = encode_dynamic_properties(self.specific_content);
         if specific.encode_utf16().count() as u64 * 2 >= u64::from(max_kib.max(1)) * 1024 {
             return Err(ApiError::bad("Queue item specific data is too large.").with_code(1865));
         }
@@ -412,11 +422,12 @@ fn sql_error(error: tiberius::error::Error) -> ApiError {
     ApiError::internal()
 }
 
-async fn insert(
+async fn insert_with_machine(
     conn: &mut Connection,
     tenant: i32,
     folder: i64,
     actor: (Option<&str>, Option<Uuid>),
+    machine_id: Option<i64>,
     item: &Admission,
 ) -> Result<i64, ApiError> {
     let row = conn
@@ -434,6 +445,7 @@ async fn insert(
                 &item.risk,
                 &actor.0,
                 &actor.1,
+                &machine_id,
             ],
         )
         .await
@@ -443,6 +455,17 @@ async fn insert(
         .map_err(sql_error)?
         .ok_or_else(ApiError::internal)?;
     row.get::<i64, _>("Id").ok_or_else(ApiError::internal)
+}
+
+#[allow(dead_code)]
+async fn insert(
+    conn: &mut Connection,
+    tenant: i32,
+    folder: i64,
+    actor: (Option<&str>, Option<Uuid>),
+    item: &Admission,
+) -> Result<i64, ApiError> {
+    insert_with_machine(conn, tenant, folder, actor, None, item).await
 }
 
 fn request_limit(max_kib: u32) -> usize {
@@ -475,11 +498,12 @@ async fn add(
     RawQuery(raw): RawQuery,
     request: Request,
 ) -> Result<Response, ApiError> {
-    let access: Access = s
-        .access(request.headers(), "OR.Queues.Write", "Queues.View")
-        .await?;
-    access
-        .check(&s.db, access.folder.key, "Transactions.Create")
+    let access = s
+        .workflow_access(
+            request.headers(),
+            "OR.Queues.Write",
+            &["Queues.View", "Transactions.Create"],
+        )
         .await?;
     let (opt, _) = options(Entity::Items, raw.as_deref(), true)?;
     let item = request_data(request, s.queue_max_specific_data_kib).await?;
@@ -492,7 +516,9 @@ async fn add(
         .map_err(sql_error)?;
     let tenant = access.folder.tenant_id;
     let folder = access.folder.id;
-    let id = insert(&mut conn, tenant, folder, access.actor(), &item).await?;
+    let id =
+        insert_with_machine(&mut conn, tenant, folder, access.actor(), access.machine_id, &item)
+            .await?;
     let filter = Filter {
         id: Some(id),
         ..Default::default()
@@ -515,5 +541,454 @@ async fn add(
         .into_results()
         .await
         .map_err(sql_error)?;
+    s.schedule_wakeup.notify_one();
     Ok(res)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct QueueDefInput {
+    name: String,
+    #[serde(default)]
+    description: Option<String>,
+    #[serde(default)]
+    max_number_of_retries: i32,
+    #[serde(default)]
+    accept_automatically_retry: bool,
+    #[serde(default)]
+    enforce_unique_reference: bool,
+    #[serde(default)]
+    sla_in_minutes: i32,
+    #[serde(default)]
+    risk_sla_in_minutes: i32,
+    #[serde(default)]
+    specific_data_json_schema: Option<String>,
+    #[serde(default)]
+    output_data_json_schema: Option<String>,
+    #[serde(default)]
+    analytics_data_json_schema: Option<String>,
+}
+
+async fn create_definition(
+    State(s): State<App>,
+    RawQuery(raw): RawQuery,
+    request: Request,
+) -> Result<Response, ApiError> {
+    let access = s
+        .access(request.headers(), "OR.Queues.Write", "Queues.Create")
+        .await?;
+    let (opt, _) = options(Entity::Definitions, raw.as_deref(), true)?;
+    let input: QueueDefInput = json_body(request).await?;
+    let name = input.name.trim();
+    if name.is_empty() || name.encode_utf16().count() > 256 {
+        return Err(ApiError::bad("Name must contain 1 to 256 characters."));
+    }
+    if input.max_number_of_retries < 0
+        || input.sla_in_minutes < 0
+        || input.risk_sla_in_minutes < 0
+    {
+        return Err(ApiError::bad("Retry and SLA values cannot be negative."));
+    }
+    let mut conn = s.db.connect().await?;
+    let row = conn
+        .query(
+            include_str!("queues/create_definition.sql"),
+            &[
+                &access.folder.tenant_id,
+                &access.folder.id,
+                &name,
+                &input.description.as_deref(),
+                &input.max_number_of_retries,
+                &input.accept_automatically_retry,
+                &input.enforce_unique_reference,
+                &input.specific_data_json_schema.as_deref(),
+                &input.output_data_json_schema.as_deref(),
+                &input.analytics_data_json_schema.as_deref(),
+                &input.sla_in_minutes,
+                &input.risk_sla_in_minutes,
+            ],
+        )
+        .await
+        .map_err(sql_error)?
+        .into_row()
+        .await
+        .map_err(sql_error)?
+        .ok_or_else(ApiError::internal)?;
+    match row.get::<i32, _>("status").unwrap_or(-1) {
+        0 => {
+            let id: i64 = row.get("id").ok_or_else(ApiError::internal)?;
+            let filter = Filter {
+                id: Some(id),
+                ..Default::default()
+            };
+            let (mut rows, _) = read(
+                &mut conn,
+                access.folder.tenant_id,
+                access.folder.id,
+                Entity::Definitions,
+                &opt,
+                &filter,
+            )
+            .await?;
+            let mut resp = opt.item(
+                &s.base,
+                "QueueDefinitions",
+                rows.pop().ok_or_else(ApiError::internal)?,
+            )?;
+            *resp.status_mut() = StatusCode::CREATED;
+            Ok(resp)
+        }
+        1 => Err(
+            ApiError::new(StatusCode::CONFLICT, "A queue with this name already exists.")
+                .with_code(1001),
+        ),
+        _ => Err(ApiError::internal()),
+    }
+}
+
+pub async fn delete_definition(
+    s: &Services,
+    h: &HeaderMap,
+    id: i64,
+) -> Result<StatusCode, ApiError> {
+    let access = s.access(h, "OR.Queues.Write", "Queues.Delete").await?;
+    let mut conn = s.db.connect().await?;
+    let row = conn
+        .query(
+            include_str!("queues/delete_definition.sql"),
+            &[&access.folder.tenant_id, &access.folder.id, &id],
+        )
+        .await
+        .map_err(sql_error)?
+        .into_row()
+        .await
+        .map_err(sql_error)?
+        .ok_or_else(ApiError::internal)?;
+    match row.get::<i32, _>("status").unwrap_or(-1) {
+        0 => Ok(StatusCode::NO_CONTENT),
+        1 => Err(ApiError::missing()),
+        _ => Err(ApiError::internal()),
+    }
+}
+
+#[derive(Deserialize)]
+struct StartTransactionRequest {
+    #[serde(rename = "transactionData")]
+    transaction_data: TransactionDataInput,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct TransactionDataInput {
+    name: String,
+    #[serde(default)]
+    robot_identifier: Option<Uuid>,
+    #[serde(default)]
+    specific_content: Option<Map<String, Value>>,
+    #[serde(default)]
+    defer_date: Option<DateTime<Utc>>,
+    #[serde(default)]
+    due_date: Option<DateTime<Utc>>,
+    #[serde(default)]
+    reference: Option<String>,
+    #[serde(default)]
+    reference_filter_option: Option<String>,
+}
+
+async fn start_transaction(
+    State(s): State<App>,
+    RawQuery(raw): RawQuery,
+    request: Request,
+) -> Result<Response, ApiError> {
+    let access = s
+        .workflow_access(
+            request.headers(),
+            "OR.Queues.Write",
+            &[
+                "Queues.View",
+                "Transactions.View",
+                "Transactions.Create",
+                "Transactions.Edit",
+            ],
+        )
+        .await?;
+    let (opt, _) = options(Entity::Items, raw.as_deref(), true)?;
+    let input: StartTransactionRequest = json_body(request).await?;
+    let data = input.transaction_data;
+    let queue_name = data.name.trim();
+    if queue_name.is_empty() {
+        return Err(ApiError::bad("Queue Name is required."));
+    }
+    let starts_with = match data.reference_filter_option.as_deref() {
+        None | Some("Equals") => false,
+        Some("StartsWith") => true,
+        _ => return Err(ApiError::bad("Invalid ReferenceFilterOption.")),
+    };
+    let specific_json = data
+        .specific_content
+        .map(|m| encode_dynamic_properties(Some(m)));
+    let defer = datetime(data.defer_date)?;
+    let due = datetime(data.due_date)?;
+    let reference = data.reference.as_deref().map(str::trim);
+
+    let mut conn = s.db.connect().await?;
+    let row = conn
+        .query(
+            include_str!("queues/start_transaction.sql"),
+            &[
+                &access.folder.tenant_id,
+                &access.folder.id,
+                &queue_name,
+                &data.robot_identifier,
+                &reference,
+                &starts_with,
+                &specific_json.as_deref(),
+                &defer.as_deref(),
+                &due.as_deref(),
+            ],
+        )
+        .await
+        .map_err(sql_error)?
+        .into_row()
+        .await
+        .map_err(sql_error)?
+        .ok_or_else(ApiError::internal)?;
+
+    match row.get::<i32, _>("status").unwrap_or(-1) {
+        0 => {
+            let id: i64 = row.get("id").ok_or_else(ApiError::internal)?;
+            let filter = Filter {
+                id: Some(id),
+                ..Default::default()
+            };
+            let (mut rows, _) = read(
+                &mut conn,
+                access.folder.tenant_id,
+                access.folder.id,
+                Entity::Items,
+                &opt,
+                &filter,
+            )
+            .await?;
+            opt.item(
+                &s.base,
+                "QueueItems",
+                rows.pop().ok_or_else(ApiError::internal)?,
+            )
+        }
+        1 => Err(ApiError::missing().with_code(1002)),
+        2 => Err(ApiError::new(
+            StatusCode::NOT_IMPLEMENTED,
+            "Encrypted queues are unsupported.",
+        )),
+        3 => Ok(StatusCode::NO_CONTENT.into_response()),
+        _ => Err(ApiError::internal()),
+    }
+}
+
+#[derive(Deserialize)]
+struct SetProgressRequest {
+    #[serde(default)]
+    progress: Option<String>,
+}
+
+pub async fn set_transaction_progress_route(
+    State(s): State<App>,
+    Path(key): Path<String>,
+    request: Request,
+) -> Result<StatusCode, ApiError> {
+    let id = entity_id(&key, "QueueItems")
+        .or_else(|| entity_id(&key, "Queues"))
+        .ok_or_else(ApiError::missing)?;
+    let access = s
+        .workflow_access(
+            request.headers(),
+            "OR.Queues.Write",
+            &["Queues.View", "Transactions.Edit"],
+        )
+        .await?;
+    let input: SetProgressRequest = json_body(request).await?;
+    let mut conn = s.db.connect().await?;
+    let row = conn
+        .query(
+            include_str!("queues/set_progress.sql"),
+            &[
+                &access.folder.tenant_id,
+                &access.folder.id,
+                &id,
+                &input.progress.as_deref(),
+            ],
+        )
+        .await
+        .map_err(sql_error)?
+        .into_row()
+        .await
+        .map_err(sql_error)?
+        .ok_or_else(ApiError::internal)?;
+    match row.get::<i32, _>("status").unwrap_or(-1) {
+        0 => Ok(StatusCode::OK),
+        1 => Err(ApiError::missing()),
+        2 => Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "Queue item is not InProgress.",
+        )),
+        _ => Err(ApiError::internal()),
+    }
+}
+
+#[derive(Deserialize)]
+struct SetResultRequest {
+    #[serde(rename = "transactionResult")]
+    transaction_result: TransactionResultInput,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct TransactionResultInput {
+    is_successful: bool,
+    #[serde(default)]
+    processing_exception: Option<ProcessingExceptionInput>,
+    #[serde(default)]
+    defer_date: Option<DateTime<Utc>>,
+    #[serde(default)]
+    due_date: Option<DateTime<Utc>>,
+    #[serde(default)]
+    output: Option<Map<String, Value>>,
+    #[serde(default)]
+    analytics: Option<Map<String, Value>>,
+    #[serde(default)]
+    progress: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct ProcessingExceptionInput {
+    #[serde(default)]
+    reason: Option<String>,
+    #[serde(default)]
+    details: Option<String>,
+    #[serde(rename = "Type", default)]
+    kind: Option<String>,
+    #[serde(default)]
+    associated_image_file_path: Option<String>,
+}
+
+pub async fn set_transaction_result_route(
+    State(s): State<App>,
+    Path(key): Path<String>,
+    request: Request,
+) -> Result<StatusCode, ApiError> {
+    let id = entity_id(&key, "Queues")
+        .or_else(|| entity_id(&key, "QueueItems"))
+        .ok_or_else(ApiError::missing)?;
+    let access = s
+        .workflow_access(
+            request.headers(),
+            "OR.Queues.Write",
+            &["Queues.View", "Transactions.Edit"],
+        )
+        .await?;
+    let input: SetResultRequest = json_body(request).await?;
+    let res = input.transaction_result;
+    if !res.is_successful && res.processing_exception.is_none() {
+        return Err(ApiError::bad(
+            "ProcessingException is required when IsSuccessful is false.",
+        ));
+    }
+    let (ex_type, ex_reason, ex_details, ex_image) = match res.processing_exception {
+        Some(ex) => {
+            let kind = match ex.kind.as_deref() {
+                None | Some("ApplicationException") => 0,
+                Some("BusinessException") => 1,
+                _ => return Err(ApiError::bad("Unsupported ProcessingException Type.")),
+            };
+            (Some(kind), ex.reason, ex.details, ex.associated_image_file_path)
+        }
+        None => (None, None, None, None),
+    };
+    let output_json = res.output.map(|m| encode_dynamic_properties(Some(m)));
+    let analytics_json = res.analytics.map(|m| encode_dynamic_properties(Some(m)));
+    let defer = datetime(res.defer_date)?;
+    let due = datetime(res.due_date)?;
+
+    let mut conn = s.db.connect().await?;
+    let row = conn
+        .query(
+            include_str!("queues/set_result.sql"),
+            &[
+                &access.folder.tenant_id,
+                &access.folder.id,
+                &id,
+                &res.is_successful,
+                &ex_type,
+                &ex_reason.as_deref(),
+                &ex_details.as_deref(),
+                &ex_image.as_deref(),
+                &output_json.as_deref(),
+                &analytics_json.as_deref(),
+                &res.progress.as_deref(),
+                &defer.as_deref(),
+                &due.as_deref(),
+            ],
+        )
+        .await
+        .map_err(sql_error)?
+        .into_row()
+        .await
+        .map_err(sql_error)?
+        .ok_or_else(ApiError::internal)?;
+    match row.get::<i32, _>("status").unwrap_or(-1) {
+        0 => Ok(StatusCode::OK),
+        1 => Err(ApiError::missing()),
+        2 => Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "Queue item is not InProgress.",
+        )),
+        _ => Err(ApiError::internal()),
+    }
+}
+
+pub async fn get_processing_history_route(
+    State(s): State<App>,
+    h: HeaderMap,
+    Path(key): Path<String>,
+    RawQuery(raw): RawQuery,
+) -> Result<Response, ApiError> {
+    let id = entity_id(&key, "QueueItems").ok_or_else(ApiError::missing)?;
+    let access = s
+        .workflow_access(
+            &h,
+            "OR.Queues.Read",
+            &["Queues.View", "Transactions.View"],
+        )
+        .await?;
+    let (opt, _) = options(Entity::Items, raw.as_deref(), false)?;
+    let mut conn = s.db.connect().await?;
+    let row = conn
+        .query(
+            include_str!("queues/history.sql"),
+            &[
+                &access.folder.tenant_id,
+                &access.folder.id,
+                &id,
+                &i64::from(opt.skip),
+                &i64::from(opt.top),
+                &opt.count,
+            ],
+        )
+        .await
+        .map_err(sql_error)?
+        .into_row()
+        .await
+        .map_err(sql_error)?
+        .ok_or_else(ApiError::internal)?;
+    if row.get::<i32, _>("status").unwrap_or(-1) != 0 {
+        return Err(ApiError::missing());
+    }
+    let items: Vec<Value> = serde_json::from_str(
+        row.get::<&str, _>("items").ok_or_else(ApiError::internal)?,
+    )
+    .map_err(|_| ApiError::internal())?;
+    let count = if opt.count { row.get("total") } else { None };
+    opt.page(&s.base, "QueueItems", items, count, StatusCode::OK)
 }

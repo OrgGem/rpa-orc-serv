@@ -6,7 +6,28 @@ from pathlib import Path
 
 
 NS = "UiPath.Server.Configuration.OData"
-ENTITIES = ("Releases", "QueueDefinitions", "Assets", "QueueItems", "Queues", "Jobs")
+ENTITIES = (
+    "Releases",
+    "QueueDefinitions",
+    "Sessions",
+    "Machines",
+    "Assets",
+    "Libraries",
+    "Processes",
+    "RobotLogs",
+    "QueueItems",
+    "Queues",
+    "Jobs",
+    "Folders",
+    "Users",
+    "Roles",
+    "Permissions",
+    "Tenants",
+    "Settings",
+    "CredentialStores",
+    "Calendars",
+    "ProcessSchedules",
+)
 FIELDS = {
     "Jobs": """Id Key StartTime EndTime State JobPriority SpecificPriorityValue SourceType BatchExecutionKey
                Info CreationTime StartingScheduleId ReleaseName Type InputArguments OutputArguments HostMachineName
@@ -15,14 +36,56 @@ FIELDS = {
                ProfilingOptions ResumeOnSameContext LocalSystemAccount MaxExpectedRunningTimeSeconds""",
     "Releases": """Id Key Name Description ProcessKey ProcessVersion EnvironmentId EnvironmentName EntryPointId
                    ProcessType SupportsMultipleEntryPoints RequiresUserInteraction IsAttended AutomationHubIdeaUrl
-                   AutoUpdate JobPriority SpecificPriorityValue OrganizationUnitId OrganizationUnitFullyQualifiedName
-                   TargetFramework RobotSize RemoteControlAccess LastModificationTime LastModifierUserId
-                   CreationTime CreatorUserId""",
+                   AutoUpdate FeedId InputArguments JobPriority SpecificPriorityValue OrganizationUnitId
+                   OrganizationUnitFullyQualifiedName TargetFramework RobotSize RemoteControlAccess
+                   LastModificationTime LastModifierUserId CreationTime CreatorUserId""",
+    "Machines": """Id Key LicenseKey Name Description Type Scope NonProductionSlots UnattendedSlots
+                   HeadlessSlots TestAutomationSlots AutomationCloudSlots AutomationCloudTestAutomationSlots
+                   EndpointDetectionStatus RobotVersions AutomationType TargetFramework""",
+    "Sessions": """Id HostMachineName MachineId MachineName State ReportingTime Info IsUnresponsive
+                   LicenseErrorCode OrganizationUnitId FolderName RobotSessionType Version Source
+                   DebugModeExpirationDate InstallationId Platform EndpointDetection""",
 }
 OPERATIONS = {
-    NS: {"StartJobs": "Jobs", "StopJobs": "Jobs", "StopJob": "Jobs", "GetFiltered": "Assets",
-         "ShareToFolders": "Assets", "GetFoldersForAsset": "Assets"},
-    "UiPathODataSvc": {"AddQueueItem": "Queues"},
+    NS: {"StartJobs": "Jobs", "StopJobs": "Jobs", "StopJob": "Jobs",
+         "RestartJob": "Jobs", "ValidateExistingJob": "Jobs", "ValidateDynamicJob": "Jobs",
+         "GetFiltered": "Assets", "GetAssetsAcrossFolders": "Assets",
+         "ShareToFolders": "Assets", "GetFoldersForAsset": "Assets",
+         "GetRobotAssetByNameForRobotKey": "Assets", "GetRobotAssetByRobotId": "Assets",
+         "SetRobotAssetByRobotKey": "Assets",
+         "UploadPackage": ("Libraries", "Processes"),
+         "DownloadPackage": ("Libraries", "Processes"),
+         "GetProcessVersions": "Processes", "GetArguments": "Processes", "SetArguments": "Processes",
+         "GetVersions": "Libraries",
+         "UpdateToSpecificPackageVersion": "Releases", "UpdateToLatestPackageVersion": "Releases",
+         "UpdateToLatestPackageVersionBulk": "Releases", "RollbackToPreviousReleaseVersion": "Releases",
+         "GetAssignedMachines": "Machines", "DeleteBulk": "Machines", "GetRuntimesForFolder": "Machines",
+         "GetGlobalSessions": "Sessions", "GetMachineSessions": "Sessions",
+         "GetMachineSessionRuntimes": "Sessions", "GetMachineSessionRuntimesByFolderId": "Sessions",
+         "DeleteInactiveUnattendedSessions": "Sessions",
+         "GetTotalCount": "RobotLogs",
+         "GetAuthenticationSettings": "Settings", "GetWebSettings": "Settings",
+         "GetLicense": "Settings", "GetTimezones": "Settings", "GetLanguages": "Settings",
+         "GetUsersForRole": "Roles", "GetUserIdsForRole": "Roles", "SetUsers": "Roles",
+         "GetCurrentUser": "Users", "GetCurrentPermissions": "Users", "AssignRoles": "Users",
+         "ToggleRole": "Users", "ToggleOrganizationUnit": "Users", "SetActive": "Users",
+         "ChangePassword": "Users", "UpdatePassword": "Users", "ChangeCulture": "Users",
+         "ChangeUserCulture": "Users",
+         "MoveFolder": "Folders", "GetByKey": "Folders", "AssignUsers": "Folders",
+         "RemoveUserFromFolder": "Folders", "GetUsersForFolder": "Folders", "GetMachinesForFolder": "Folders",
+         "GetAvailableCredentialStoreTypes": "CredentialStores",
+         "GetDefaultStoreForResourceType": "CredentialStores",
+         "SetDefaultStoreForResourceType": "CredentialStores",
+         "CalendarExists": "Calendars",
+         "SetEnabled": "ProcessSchedules", "Activate": "ProcessSchedules",
+         "ValidateProcessSchedule": "ProcessSchedules", "GetRobotIdsForSchedule": "ProcessSchedules"},
+    "UiPathODataSvc": {
+        "AddQueueItem": "Queues",
+        "StartTransaction": "Queues",
+        "SetTransactionProgress": "QueueItems",
+        "SetTransactionResult": "Queues",
+        "GetItemProcessingHistory": "QueueItems",
+    },
 }
 
 
@@ -52,9 +115,11 @@ def native_model(original):
         referenced(declaration)
     for ns, descriptors in OPERATIONS.items():
         for operation, entity in descriptors.items():
-            bound = [op for op in original[ns][operation] if op["$Parameter"][0]["$Type"] == source[entity]["$Type"]]
-            if len(bound) != 1:
-                raise ValueError(f"Expected one {operation} bound to {entity}")
+            targets = (entity,) if isinstance(entity, str) else entity
+            allowed = {source[item]["$Type"] for item in targets}
+            bound = [op for op in original[ns][operation] if op["$Parameter"][0]["$Type"] in allowed]
+            if len(bound) != len(targets):
+                raise ValueError(f"Expected {len(targets)} {operation} bound to {targets}, got {len(bound)}")
             output.setdefault(ns, {})[operation] = bound
             referenced(bound)
 

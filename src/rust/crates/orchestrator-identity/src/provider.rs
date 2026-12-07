@@ -70,14 +70,18 @@ struct RegisteredClient {
 
 #[derive(Clone)]
 pub(super) struct Grant {
+    robot_subject: Option<Uuid>,
     partition_id: Uuid,
     account_id: Option<Uuid>,
+    client_template_type: Option<String>,
     scopes: BTreeMap<String, BTreeSet<String>>,
     lifetime: u32,
     include_jti: bool,
 }
 
 mod introspection;
+mod oidc;
+pub mod password;
 mod sql;
 
 struct Issuer {
@@ -90,6 +94,7 @@ struct Issuer {
     metadata: Value,
     clients: HashMap<String, RegisteredClient>,
     database: Option<Database>,
+    oidc: std::sync::Mutex<oidc::OidcStore>,
 }
 
 #[derive(Clone)]
@@ -165,8 +170,10 @@ impl Provider {
             let client = RegisteredClient {
                 digest,
                 grant: Grant {
+                    robot_subject: None,
                     partition_id: registration.partition_id,
                     account_id: registration.account_id,
+                    client_template_type: None,
                     scopes: registration
                         .scopes
                         .into_iter()
@@ -188,7 +195,20 @@ impl Provider {
             "scopes_supported":scopes,"claims_supported":["iss","aud","iat","nbf","exp","jti","client_id","prt_id","account_id","scope"]
         });
         if database.is_some() {
+            metadata["authorization_endpoint"] = json!(format!("{base}/connect/authorize"));
+            metadata["userinfo_endpoint"] = json!(format!("{base}/connect/userinfo"));
+            metadata["end_session_endpoint"] = json!(format!("{base}/connect/endsession"));
             metadata["introspection_endpoint"] = json!(format!("{base}/connect/introspect"));
+            metadata["grant_types_supported"] = json!([
+                "client_credentials",
+                "authorization_code",
+                "refresh_token",
+                "password"
+            ]);
+            metadata["response_types_supported"] = json!(["code"]);
+            metadata["subject_types_supported"] = json!(["public"]);
+            metadata["id_token_signing_alg_values_supported"] = json!(["RS256"]);
+            metadata["code_challenge_methods_supported"] = json!(["S256"]);
         }
         Ok(Self(Arc::new(Issuer {
             name: config.issuer,
@@ -200,6 +220,7 @@ impl Provider {
             metadata,
             clients,
             database,
+            oidc: oidc::new_store(),
         })))
     }
 
@@ -217,10 +238,21 @@ impl Provider {
             )
             .route(&format!("{prefix}/connect/token"), post(token));
         if self.0.database.is_some() {
-            router = router.route(
-                &format!("{prefix}/connect/introspect"),
-                post(introspection::handle),
-            );
+            router = router
+                .route(
+                    &format!("{prefix}/connect/introspect"),
+                    post(introspection::handle),
+                )
+                .route(&format!("{prefix}/connect/authorize"), get(oidc::authorize))
+                .route(&format!("{prefix}/connect/userinfo"), get(oidc::userinfo))
+                .route(
+                    &format!("{prefix}/connect/endsession"),
+                    get(oidc::endsession).post(oidc::endsession),
+                )
+                .route(
+                    &format!("{prefix}/Account/Login"),
+                    get(oidc::login_get).post(oidc::login_post),
+                );
         }
         router
             .layer(DefaultBodyLimit::max(16 * 1024))
@@ -247,13 +279,21 @@ async fn jwks(State(provider): State<Provider>) -> Json<Value> {
 }
 
 #[derive(Deserialize)]
-struct TokenRequest {
+pub(super) struct TokenRequest {
     grant_type: Option<String>,
     scope: Option<String>,
     client_id: Option<String>,
     client_secret: Option<String>,
     audience: Option<String>,
     resource: Option<String>,
+    code: Option<String>,
+    redirect_uri: Option<String>,
+    code_verifier: Option<String>,
+    refresh_token: Option<String>,
+    username: Option<String>,
+    password: Option<String>,
+    tenant: Option<String>,
+    acr_values: Option<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -318,6 +358,14 @@ async fn token(
     form: Result<Form<TokenRequest>, FormRejection>,
 ) -> Result<Response, OAuthError> {
     let Form(request) = form.map_err(|_| OAuthError("invalid_request"))?;
+    match request.grant_type.as_deref() {
+        Some("client_credentials") => {}
+        Some("authorization_code" | "refresh_token" | "password") => {
+            return oidc::handle_user_grant(&provider, &headers, request).await;
+        }
+        None | Some("") => return Err(OAuthError("invalid_request")),
+        _ => return Err(OAuthError("unsupported_grant_type")),
+    }
     let (id, secret) = credentials(&headers, request.client_id, request.client_secret)?;
     if secret.is_empty() || id.is_empty() {
         return Err(OAuthError("invalid_client"));
@@ -339,11 +387,6 @@ async fn token(
             .grant
             .clone()
     };
-    match request.grant_type.as_deref() {
-        Some("client_credentials") => {}
-        None | Some("") => return Err(OAuthError("invalid_request")),
-        _ => return Err(OAuthError("unsupported_grant_type")),
-    }
     if request.audience.is_some() || request.resource.is_some() {
         return Err(OAuthError("invalid_target"));
     }
@@ -379,6 +422,7 @@ async fn token(
         .as_secs();
     let scope = scopes.join(" ");
     let claims = AccessClaims {
+        sub: client.robot_subject,
         iss: provider.0.name.clone(),
         aud: audiences,
         iat: now,
@@ -388,6 +432,7 @@ async fn token(
         client_id: id,
         prt_id: client.partition_id,
         account_id: client.account_id,
+        client_template_type: client.client_template_type,
         scope: scopes,
     };
     let token =
@@ -401,6 +446,8 @@ async fn token(
 
 #[derive(Serialize)]
 struct AccessClaims {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sub: Option<Uuid>,
     iss: String,
     #[serde(serialize_with = "serialize_audiences")]
     aud: BTreeSet<String>,
@@ -413,6 +460,8 @@ struct AccessClaims {
     prt_id: Uuid,
     #[serde(skip_serializing_if = "Option::is_none")]
     account_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    client_template_type: Option<String>,
     scope: Vec<String>,
 }
 

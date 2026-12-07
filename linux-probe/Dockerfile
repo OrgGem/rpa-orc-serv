@@ -26,6 +26,8 @@ RUN ldconfig && python3.11 -c "import json, xml.etree.ElementTree as ET; ET.from
     && for app in identity catalog webhooks; do ln -s "/run/uipath-runtime/$app.json" "apps/$app/appsettings.Production.json"; done
 USER 65534:65534
 COPY --chmod=0555 render-config.py /usr/local/bin/uipath-render-config
+COPY --chmod=0555 issue-lab-cert.sh /usr/local/bin/uipath-issue-cert
+COPY --chmod=0555 init-alb.py /usr/local/bin/uipath-init-alb
 COPY --chmod=0444 forward.py /usr/local/lib/uipath-forward.py
 COPY --chmod=0555 health.sh /usr/local/bin/uipath-health
 EXPOSE 18443 18444

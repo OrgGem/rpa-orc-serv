@@ -8,6 +8,59 @@ Image `local/uipath-orchestrator:23.4.0-linux-lab` chạy Orchestrator, Identity
 2. Chuẩn bị database đã khởi tạo và thư mục cấu hình riêng của cùng deployment. Orchestrator cần `orchestrator.config`, `identity.json`, `catalog.json`, `webhooks.json`, chứng thư TLS và khóa ký khớp với Identity. Nếu đã có seed và bộ credential của lab trên Windows, chạy `./Configure-LocalLab.ps1 -LabDirectory <thư-mục-lab>` bằng PowerShell 7 để tạo bốn file cấu hình.
 3. Chép `.env.example` thành `.env`. Đặt `UIPATH_LAB_CONFIG` trỏ tới thư mục cấu hình riêng và `UIPATH_SQL_NETWORK` trỏ tới mạng Docker kết nối được SQL Server. Mẫu mặc định dùng Nginx độc lập. Làm theo mục **Nginx độc lập trên host hiện tại** để chuẩn bị chứng thư, tạo mạng proxy và chạy cả hai project.
 
+## Dùng AWS ALB và Route 53
+
+Dùng riêng [compose.alb.yaml](compose.alb.yaml) và [alb.env.example](alb.env.example) cho Docker host phía sau ALB. File Compose này chạy một service ứng dụng từ image Linux của lab. ALB sở hữu listener HTTPS và chứng thư ACM. Route 53 trỏ domain tới ALB.
+
+### File và volume trên Docker host
+
+Trên máy Windows hiện tại, nguồn cấu hình là `%LOCALAPPDATA%\UiPathLinuxLab\23.4\config`. Compose mount một thư mục `UIPATH_LAB_CONFIG` với quyền ghi cho bước khởi tạo. Với deployment mới, chuẩn bị bốn file XML/JSON và database đã seed tương ứng. Ví dụ dưới đây là thư mục sau lần chạy đầu:
+
+```text
+/srv/uipath/config/
+├── orchestrator.config
+├── identity.json
+├── catalog.json
+├── webhooks.json
+├── backend-tls.pfx
+├── backend-tls.password
+├── backend-ca.pem
+├── identity-signing.pfx
+├── identity-signing.password
+├── identity-signing.pem
+└── settings.env              # tùy chọn
+```
+
+Mỗi lần start, [script khởi tạo](init-alb.py) kiểm tra từng bộ chứng thư. Khi chưa có bộ nào cho một mục đích, script tạo bộ đó. Khi đã có PFX, script kiểm tra mật khẩu, khóa riêng và chứng thư rồi dùng lại. Nếu thiếu mật khẩu hoặc bộ TLS chỉ còn một phần, startup báo tên file cần khôi phục. Nếu chỉ thiếu PEM công khai của Identity, script xuất lại từ PFX.
+
+CA backend được đăng ký bằng `update-ca-certificates` trong **Linux container** trước khi chạy UiPath. Kestrel dùng PFX có SAN `UIPATH_UPSTREAM_TLS_NAME` (mặc định `orchestrator`), `localhost` và `127.0.0.1`. Identity dùng PFX riêng để ký token. TLS phía trình duyệt dùng chứng thư ACM của listener ALB.
+
+Khi chuyển deployment cũ, chép bộ chứng thư cùng bốn file cấu hình qua kênh riêng. Script tự nhập từ `backend-tls/` và `identity-signing/` khi chúng còn nằm trong thư mục cấu hình. Nó chép khóa sang tên phẳng và giữ bản nguồn để triển khai cũ tiếp tục dùng được. Nếu hai thư mục cũ nằm ngoài thư mục mount, chép `tls.pfx` và `pfx-password` của mỗi bộ theo tên phẳng ở trên, cùng `ca.pem` của backend thành `backend-ca.pem`. Mang theo khóa ký cũ để Identity tiếp tục ký bằng cùng danh tính.
+
+| Nguồn | Cách ứng dụng sử dụng |
+| --- | --- |
+| Bốn file cấu hình | Bản nguồn nằm trong thư mục riêng chỉ bước khởi tạo truy cập. UiPath đọc bản chép trong RAM và áp dụng override từ `settings.env` vào cấu hình runtime. |
+| PFX và mật khẩu | File mới trên Linux được tạo với quyền `0600`. Bước khởi tạo dùng quyền root trong container để ghi chứng thư và đăng ký CA, rồi hạ xuống UID/GID `65534:65534` trước khi chạy dịch vụ. |
+| Named volume `uipath-linux-lab_app-data` | Đọc/ghi tại `/var/lib/uipath`, chứa `storage/` và `.aspnet/`. Khi chuyển host, khôi phục cả nội dung volume, kể cả file ẩn, và cấp quyền ghi cho UID 65534. |
+| tmpfs tại `/run` | Chứa bản runtime của cấu hình và chứng thư. Các file phẳng trên host giữ khóa qua những lần tạo lại container. |
+
+Thư mục cấu hình trên host cần cho phép UID chạy bước khởi tạo ghi file. Với Docker Linux mặc định, có thể dùng thư mục riêng thuộc `root` với quyền `0700`; với Docker rootless, cấp quyền tương ứng cho user chạy daemon. Tài khoản chạy Compose cần đọc được `settings.env` nếu sử dụng. Sao lưu cả file PFX, mật khẩu và các khóa mã hóa trong cấu hình. Database SQL Server được sao lưu riêng; mạng `UIPATH_SQL_NETWORK` phải kết nối được tới database đã khởi tạo.
+
+### Áp dụng trên Docker host đích
+
+Nếu dùng image lab cũ `cd0c7b5daa0e`, đặt `UIPATH_APP_IMAGE` thành tag của image đó và bỏ dấu `#` ở ba dòng mount script trong `compose.alb.yaml`. Để ba script cạnh file Compose. Cả hai cách đều dùng chung bind mount thư mục `UIPATH_LAB_CONFIG` cho CA và các file cấu hình.
+
+Từ thư mục chứa Compose trên host đích, nạp image bằng `docker load -i UiPath-Orchestrator-23.4.0-linux-amd64.tar` nếu chưa có. Chép `alb.env.example` thành `alb.env`. Đặt `UIPATH_TARGET_BIND_IP` bằng IP private thực trên interface của host mà ALB truy cập được, rồi rà lại đường dẫn cấu hình, tên volume và mạng SQL. Chạy:
+
+```bash
+docker compose --env-file alb.env -f compose.alb.yaml config -q
+docker compose --env-file alb.env -f compose.alb.yaml up -d --wait --wait-timeout 180
+```
+
+Trên listener `443`, chuyển `/identity` và `/identity/*` giữ nguyên path tới target HTTPS cổng host `28444` (cổng container `18444`). Các đường dẫn khác đến target HTTPS cổng `28443` (cổng container `28443`). Hai health check lần lượt là `/identity/.well-known/openid-configuration` và `/api/status`. Giới hạn hai cổng của host cho lưu lượng từ ALB.
+
+Với `uipath.aws.gem.org`, container cần truy cập được `https://uipath.aws.gem.org/identity/.well-known/openid-configuration` và thấy issuer `https://uipath.aws.gem.org/identity`. Cập nhật client Orchestrator trong Identity để chấp nhận callback `https://uipath.aws.gem.org/oidc/login` và các post-logout URI tương ứng. Các đăng ký này nằm trong database.
+
 ## Dùng trên máy hiện tại
 
 Mở [Orchestrator](https://localhost:18443/). Nếu màn hình hiện tổ chức `host`, nhấn **Change** rồi điền `Default`. Đăng nhập bằng `admin`. Lệnh PowerShell sau chép mật khẩu thử nghiệm vào clipboard của tài khoản Windows đã tạo lab.
@@ -154,6 +207,6 @@ Với Nginx đứng trước Kestrel, Chrome trên Windows đã xác thực TLS,
 
 Với hai project độc lập, Chrome trên host đã đăng nhập và mở Jobs, Queues, Assets của folder Shared. Toàn bộ request tới lab trong phiên này dùng `https://localhost:18443`. Kiểm thử từ proxy nhận HTTP 200 với đúng CA backend và lỗi xác minh TLS khi dùng CA phía trình duyệt thay thế.
 
-File `UiPath-Orchestrator-23.4.0-linux-amd64.tar` chứa image ứng dụng, kích thước 306.352.640 byte. SHA-256 là `0edff3cf784c9796c5a0749ae4a5ac4e8fc62952da3ebb26d678c290b3d9cea9`.
+File `UiPath-Orchestrator-23.4.0-linux-amd64.tar` chứa image ứng dụng, kích thước 306.359.296 byte. SHA-256 là `c8aa13c11369ad0bf3057942c458dc28d6225dc858b243daaf08916d5815a20f`.
 
 UiPath công bố Windows Server và IIS cho Standalone 2023.4. Triển khai Linux được hãng tài liệu hóa dùng Automation Suite. [Yêu cầu Standalone 2023.4](https://docs.uipath.com/orchestrator/standalone/2023.4/installation-guide/orchestrator-software-requirements) · [Automation Suite trên Linux](https://docs.uipath.com/automation-suite/automation-suite/2023.4/installation-guide/automation-suite-overview)

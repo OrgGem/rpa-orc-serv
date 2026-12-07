@@ -140,7 +140,8 @@ def main():
                 shutil.copyfile(args.source / folder / "WebhookService.xml", dest / "WebhookService.xml")
         shutil.copyfile(here / "Dockerfile", context / "Dockerfile")
         (context / "forward.py").write_bytes((here / "client/forward.py").read_bytes().replace(b"\r\n", b"\n"))
-        for script in ("start.sh", "smoke.sh", "suite.sh", "health.sh", "render-config.py"):
+        for script in ("start.sh", "smoke.sh", "suite.sh", "health.sh", "render-config.py",
+                       "issue-lab-cert.sh", "init-alb.py"):
             (context / script).write_bytes((here / script).read_bytes().replace(b"\r\n", b"\n"))
         if not args.check:
             for stage, tag in (

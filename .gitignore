@@ -20,6 +20,8 @@
 *.credential.xml
 identity-seed.json
 pfx-password
+backend-tls.password
+identity-signing.password
 *.pfx
 *.key
 /linux-probe/client/uipath-lab-ca.cer

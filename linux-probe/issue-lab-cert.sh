@@ -4,10 +4,11 @@ set -eu
 umask 077
 kind=${1:?Pass backend or signing}
 name=${2:-orchestrator}
+output=${3:-/output}
 case "$kind" in backend|signing) ;; *) exit 2 ;; esac
 case "$name" in ''|*[!a-zA-Z0-9.-]*) echo "Invalid DNS name" >&2; exit 2 ;; esac
 for file in ca.pem tls.pfx pfx-password; do
-  if [ -e "/output/$file" ]; then echo "Output already exists: $file" >&2; exit 1; fi
+  if [ -e "$output/$file" ]; then echo "Output already exists: $file" >&2; exit 1; fi
 done
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -33,5 +34,5 @@ else
 fi
 openssl pkcs12 -export -inkey leaf.key -in leaf.pem -out tls.pfx -passout file:pfx-password
 # The app runs as UID 65534. Only public CA material is mounted into Nginx.
-install -o 65534 -g 65534 -m 0400 tls.pfx pfx-password /output/
-install -m 0444 ca.pem /output/
+install -o 65534 -g 65534 -m 0400 tls.pfx pfx-password "$output/"
+install -m 0444 ca.pem "$output/"

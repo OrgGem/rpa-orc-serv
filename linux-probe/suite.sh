@@ -12,7 +12,11 @@ ASPNETCORE_Kestrel__Certificates__Default__Password=$(cat "$tls/pfx-password")
 export ASPNETCORE_Kestrel__Certificates__Default__Password
 export SSL_CERT_FILE=/tmp/uipath-lab-trust.pem
 cat /etc/ssl/certs/ca-certificates.crt > "$SSL_CERT_FILE"
-for ca in /run/uipath-lab/ca.pem "$tls/ca.pem" /run/uipath-public-ca.pem; do
+cas=("$tls/ca.pem" /run/uipath-public-ca.pem)
+if [[ "${UIPATH_MOUNTED_SIGNER:-}" != true && "$tls" != /run/uipath-lab ]]; then
+  cas+=(/run/uipath-lab/ca.pem)
+fi
+for ca in "${cas[@]}"; do
   if [[ -f "$ca" ]]; then printf '\n' >> "$SSL_CERT_FILE"; cat "$ca" >> "$SSL_CERT_FILE"; fi
 done
 export HOME=/var/lib/uipath

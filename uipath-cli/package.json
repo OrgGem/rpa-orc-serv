@@ -1,0 +1,12 @@
+{
+  "name": "uipath-host-cli",
+  "version": "1.0.0",
+  "description": "Cấp chứng thư TLS và thay domain callback UiPath Orchestrator Standalone trên SQL Server.",
+  "type": "module",
+  "private": true,
+  "bin": { "uipath-host": "./cli.js" },
+  "engines": { "node": ">=22.0.0" },
+  "scripts": { "test": "node --test test/*.test.js", "test:sql": "node --test test/sql.integration.js" },
+  "files": ["cli.js", "lib", "README.md"],
+  "dependencies": { "mssql": "12.8.4" }
+}

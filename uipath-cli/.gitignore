@@ -1,0 +1,11 @@
+node_modules/
+out/
+*.bak
+*.pem
+*.cer
+*.crt
+*.p12
+*.tgz
+*.password
+*.secret
+*.zip

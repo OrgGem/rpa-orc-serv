@@ -1,0 +1,49 @@
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=tcp:mssql,1433;Initial Catalog=UiPathLinuxLab_234;User ID=UiPathLinuxLab_234_app;Password=REPLACE_WITH_DB_PASSWORD;Encrypt=True;TrustServerCertificate=True;"
+  },
+  "EncryptionSettings": {
+    "EncryptionKey": "REPLACE_WITH_IDENTITY_ENCRYPTION_KEY"
+  },
+  "AppSettings": {
+    "IdentityServerAddress": "https://uipath.aws.gem.org/identity",
+    "OrchestratorUrl": "https://uipath.aws.gem.org",
+    "WebServer": {
+      "PathBase": "/identity"
+    },
+    "EnableBasicAuthenticationApis": true,
+    "AuthenticationInformationEnabled": true,
+    "UseNewOrganizationPicker": true,
+    "AdditionalAudiences": "OrchestratorApiUserAccess,UiPath.Orchestrator",
+    "SigningCredentialSettings": {
+      "FileLocation": {
+        "SigningCredential": {
+          "FilePath": "/run/uipath-lab/tls.pfx",
+          "Password": "RENDERED_AT_RUNTIME_FROM_IDENTITY_SIGNING_PASSWORD"
+        }
+      }
+    },
+    "DatabaseProtectionSettings": {
+      "ActiveEncryptionKeyName": "EncryptionKey2021",
+      "EncryptionKey2021": "REPLACE_WITH_IDENTITY_DB_PROTECTION_KEY"
+    },
+    "LoadBalancerSettings": {
+      "UseSQLServerCache": true
+    },
+    "SendGridSettings": {
+      "SendGridSmtpSecret": "unused-local-lab-placeholder"
+    }
+  },
+  "TelemetrySettings": {
+    "Enabled": false,
+    "ApplicationName": "identity-service"
+  },
+  "NLog": {
+    "targets": {
+      "console": {
+        "type": "Console",
+        "layout": "${level} ${logger} ${message} ${exception:format=tostring}"
+      }
+    }
+  }
+}

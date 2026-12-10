@@ -1,0 +1,12 @@
+{
+  "OrchestratorSqlClientSettings": {
+    "ConnectionString": "Server=tcp:mssql,1433;Initial Catalog=UiPathLinuxLab_234;User ID=UiPathLinuxLab_234_app;Password=REPLACE_WITH_DB_PASSWORD;Encrypt=True;TrustServerCertificate=True;"
+  },
+  "LedgerConfiguration": {
+    "Subscribers": [
+      {
+        "ConnectionString": "Server=tcp:mssql,1433;Initial Catalog=UiPathLinuxLab_234;User ID=UiPathLinuxLab_234_app;Password=REPLACE_WITH_DB_PASSWORD;Encrypt=True;TrustServerCertificate=True;"
+      }
+    ]
+  }
+}

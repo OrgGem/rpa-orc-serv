@@ -1,0 +1,58 @@
+# Standalone ALB deployment using the self-contained rebuilt image.
+# Requires only the Docker image, alb.env, and the persistent UIPATH_LAB_CONFIG directory.
+name: uipath-linux-lab
+
+services:
+  orchestrator:
+    image: ${UIPATH_APP_IMAGE:-gemvn90/uipath-orchestrator:23.4.0-linux-lab}
+    user: "0:0"
+    entrypoint: ["/usr/local/bin/uipath-init-alb"]
+    command: ["/usr/local/bin/uipath-suite"]
+    init: true
+    stop_grace_period: 25s
+    restart: unless-stopped
+    env_file:
+      - path: ${UIPATH_SETTINGS_ENV:-${UIPATH_LAB_CONFIG:?Set UIPATH_LAB_CONFIG}/settings.env}
+        required: false
+        format: raw
+    environment:
+      UIPATH_PUBLIC_URL: ${UIPATH_PUBLIC_URL:-}
+      UIPATH_PUBLIC_HOST: ${UIPATH_PUBLIC_HOST:-}
+      UIPATH_PUBLIC_PORT: ${UIPATH_PUBLIC_PORT:-443}
+      UIPATH_IDENTITY_PATH: ${UIPATH_IDENTITY_PATH:-/identity}
+      UIPATH_CATALOG_PATH: ${UIPATH_CATALOG_PATH:-}
+      UIPATH_URL_SYNC_MODE: ${UIPATH_URL_SYNC_MODE:-sync}
+      UIPATH_ALLOWED_DOMAIN_SUFFIX: ${UIPATH_ALLOWED_DOMAIN_SUFFIX:-}
+      UIPATH_PREVIOUS_ORIGIN: ${UIPATH_PREVIOUS_ORIGIN:-}
+      UIPATH_PRUNE_ORIGINS: ${UIPATH_PRUNE_ORIGINS:-}
+      UIPATH_ALLOW_LOCALHOST_PUBLIC: ${UIPATH_ALLOW_LOCALHOST_PUBLIC:-false}
+      UIPATH_ORCH_PORT: ${UIPATH_BACKEND_ORCH_PORT:-28443}
+      UIPATH_IDENTITY_PORT: ${UIPATH_BACKEND_IDENTITY_PORT:-18444}
+      UIPATH_UPSTREAM_TLS_NAME: ${UIPATH_UPSTREAM_TLS_NAME:-orchestrator}
+      UIPATH_MOUNTED_SIGNER: "true"
+      # Existing deployments may keep their old key directories outside UIPATH_LAB_CONFIG.
+      UIPATH_LEGACY_BACKEND_DIR: ${UIPATH_BACKEND_TLS_DIR:-}
+      UIPATH_LEGACY_SIGNING_DIR: ${UIPATH_IDENTITY_SIGNING_DIR:-}
+      UIPATH_HOST_CONFIG_DIR: ${UIPATH_LAB_CONFIG}
+    ports:
+      - "${UIPATH_TARGET_BIND_IP:?Set the private IP of the Docker host}:${UIPATH_TARGET_ORCH_PORT:-28443}:${UIPATH_BACKEND_ORCH_PORT:-28443}"
+      - "${UIPATH_TARGET_BIND_IP:?Set the private IP of the Docker host}:${UIPATH_TARGET_IDENTITY_PORT:-28444}:${UIPATH_BACKEND_IDENTITY_PORT:-18444}"
+    tmpfs:
+      - /run:mode=0755,nosuid,nodev
+    volumes:
+      - type: bind
+        source: ${UIPATH_LAB_CONFIG:?Set UIPATH_LAB_CONFIG}
+        target: /root/uipath-config
+        bind:
+          create_host_path: false
+      - app-data:/var/lib/uipath
+    networks: [database]
+
+volumes:
+  app-data:
+    name: ${UIPATH_DATA_VOLUME:-uipath-linux-lab_app-data}
+
+networks:
+  database:
+    external: true
+    name: ${UIPATH_SQL_NETWORK:-mssql_default}

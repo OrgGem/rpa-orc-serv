@@ -1,0 +1,48 @@
+map $http_upgrade $uipath_connection_upgrade {
+    default upgrade;
+    ''      '';
+}
+
+log_format uipath_alb '$remote_addr "$request_method $uri" $status upstream=$upstream_status';
+
+server {
+    listen 8080 default_server;
+    server_name _;
+    access_log /var/log/nginx/access.log uipath_alb;
+
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $uipath_backend ${UIPATH_UPSTREAM_HOST};
+
+    proxy_ssl_server_name on;
+    proxy_ssl_name ${UIPATH_UPSTREAM_TLS_NAME};
+    proxy_ssl_trusted_certificate ${UIPATH_UPSTREAM_CA};
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 5;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-Port ${UIPATH_PUBLIC_PORT};
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $uipath_connection_upgrade;
+    proxy_redirect off;
+
+    proxy_buffer_size 32k;
+    proxy_buffers 8 32k;
+    proxy_busy_buffers_size 64k;
+    proxy_read_timeout ${UIPATH_PROXY_TIMEOUT};
+    proxy_send_timeout ${UIPATH_PROXY_TIMEOUT};
+    client_max_body_size ${UIPATH_MAX_BODY_SIZE};
+
+    location = ${UIPATH_IDENTITY_PATH} {
+        proxy_pass https://$uipath_backend:${UIPATH_BACKEND_IDENTITY_PORT};
+    }
+    location ^~ ${UIPATH_IDENTITY_PATH}/ {
+        proxy_pass https://$uipath_backend:${UIPATH_BACKEND_IDENTITY_PORT};
+    }
+    location / {
+        proxy_pass https://$uipath_backend:${UIPATH_BACKEND_ORCH_PORT};
+    }
+}

@@ -1,0 +1,103 @@
+# Single-port HTTP target ALB deployment with Nginx reverse proxy in front of UiPath.
+# Traffic flow:
+#   User --HTTPS 443--> Route 53 / AWS ALB --HTTP 444--> Nginx (host:444 -> :8080)
+#     --HTTPS (verified via backend-ca.pem)--> orchestrator:28443 & identity:18444
+name: uipath-linux-lab
+
+services:
+  orchestrator:
+    image: ${UIPATH_APP_IMAGE:-gemvn90/uipath-orchestrator:23.4.0-linux-lab}
+    user: "0:0"
+    entrypoint: ["/usr/local/bin/uipath-init-alb"]
+    command: ["/usr/local/bin/uipath-suite"]
+    init: true
+    stop_grace_period: 25s
+    restart: unless-stopped
+    env_file:
+      - path: ${UIPATH_SETTINGS_ENV:-${UIPATH_LAB_CONFIG:?Set UIPATH_LAB_CONFIG}/settings.env}
+        required: false
+        format: raw
+    environment:
+      UIPATH_PUBLIC_URL: ${UIPATH_PUBLIC_URL:-}
+      UIPATH_PUBLIC_HOST: ${UIPATH_PUBLIC_HOST:-}
+      UIPATH_PUBLIC_PORT: ${UIPATH_PUBLIC_PORT:-443}
+      UIPATH_IDENTITY_PATH: ${UIPATH_IDENTITY_PATH:-/identity}
+      UIPATH_CATALOG_PATH: ${UIPATH_CATALOG_PATH:-}
+      UIPATH_URL_SYNC_MODE: ${UIPATH_URL_SYNC_MODE:-sync}
+      UIPATH_ALLOWED_DOMAIN_SUFFIX: ${UIPATH_ALLOWED_DOMAIN_SUFFIX:-}
+      UIPATH_PREVIOUS_ORIGIN: ${UIPATH_PREVIOUS_ORIGIN:-}
+      UIPATH_PRUNE_ORIGINS: ${UIPATH_PRUNE_ORIGINS:-}
+      UIPATH_ALLOW_LOCALHOST_PUBLIC: ${UIPATH_ALLOW_LOCALHOST_PUBLIC:-false}
+      UIPATH_ORCH_PORT: ${UIPATH_BACKEND_ORCH_PORT:-28443}
+      UIPATH_IDENTITY_PORT: ${UIPATH_BACKEND_IDENTITY_PORT:-18444}
+      UIPATH_UPSTREAM_TLS_NAME: ${UIPATH_UPSTREAM_TLS_NAME:-orchestrator}
+      UIPATH_MOUNTED_SIGNER: "true"
+      # Existing deployments may keep their old key directories outside UIPATH_LAB_CONFIG.
+      UIPATH_LEGACY_BACKEND_DIR: ${UIPATH_BACKEND_TLS_DIR:-}
+      UIPATH_LEGACY_SIGNING_DIR: ${UIPATH_IDENTITY_SIGNING_DIR:-}
+      UIPATH_HOST_CONFIG_DIR: ${UIPATH_LAB_CONFIG}
+    tmpfs:
+      - /run:mode=0755,nosuid,nodev
+    volumes:
+      - type: bind
+        source: ${UIPATH_LAB_CONFIG:?Set UIPATH_LAB_CONFIG}
+        target: /root/uipath-config
+        bind:
+          create_host_path: false
+      - app-data:/var/lib/uipath
+    networks:
+      database: {}
+      alb_internal:
+        aliases:
+          - ${UIPATH_UPSTREAM_HOST:-orchestrator}
+
+  nginx:
+    image: ${UIPATH_NGINX_IMAGE:-nginx:stable-alpine@sha256:901e593c95dc85f5a729f5765516321366ef4ac401821431d408897e95287d0a}
+    restart: unless-stopped
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+    ports:
+      - "${UIPATH_TARGET_BIND_IP:?Set the private IP of the Docker host}:${UIPATH_TARGET_HTTP_PORT:-444}:8080"
+    environment:
+      NGINX_ENVSUBST_FILTER: ^UIPATH_
+      UIPATH_PUBLIC_HOST: ${UIPATH_PUBLIC_HOST:-uipath.aws.gem.org}
+      UIPATH_PUBLIC_PORT: ${UIPATH_PUBLIC_PORT:-443}
+      UIPATH_IDENTITY_PATH: ${UIPATH_IDENTITY_PATH:-/identity}
+      UIPATH_UPSTREAM_HOST: ${UIPATH_UPSTREAM_HOST:-orchestrator}
+      UIPATH_BACKEND_ORCH_PORT: ${UIPATH_BACKEND_ORCH_PORT:-28443}
+      UIPATH_BACKEND_IDENTITY_PORT: ${UIPATH_BACKEND_IDENTITY_PORT:-18444}
+      UIPATH_UPSTREAM_TLS_NAME: ${UIPATH_UPSTREAM_TLS_NAME:-orchestrator}
+      UIPATH_UPSTREAM_CA: ${UIPATH_UPSTREAM_CA:-/run/uipath-config/backend-ca.pem}
+      UIPATH_MAX_BODY_SIZE: ${UIPATH_MAX_BODY_SIZE:-100m}
+      UIPATH_PROXY_TIMEOUT: ${UIPATH_PROXY_TIMEOUT:-300s}
+    volumes:
+      - ./nginx/alb-http.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - type: bind
+        source: ${UIPATH_LAB_CONFIG:?Set UIPATH_LAB_CONFIG}
+        target: /run/uipath-config
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - alb_internal
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          for path in /api/status "$${UIPATH_IDENTITY_PATH}/.well-known/openid-configuration"; do
+          curl -fsS --noproxy '*' -H "Host: $${UIPATH_PUBLIC_HOST}" "http://127.0.0.1:8080$$path" -o /dev/null || exit 1; done
+      interval: 15s
+      start_period: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  app-data:
+    name: ${UIPATH_DATA_VOLUME:-uipath-linux-lab_app-data}
+
+networks:
+  alb_internal: {}
+  database:
+    external: true
+    name: ${UIPATH_SQL_NETWORK:-mssql_default}

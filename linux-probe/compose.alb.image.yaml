@@ -4,9 +4,18 @@ name: uipath-linux-lab
 
 services:
   orchestrator:
-    image: ${UIPATH_APP_IMAGE:-gemvn90/uipath-orchestrator:23.4.0-linux-lab}
+    image: ${UIPATH_APP_IMAGE:-gemvn90/uipath-orchestrator:23.4.0-linux-lab-v3}
     user: "0:0"
-    entrypoint: ["/usr/local/bin/uipath-init-alb"]
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -f /root/uipath-config/10.9160c116c85362766b7f.js ]; then
+          install -m 0644 /root/uipath-config/10.9160c116c85362766b7f.js /opt/uipath/apps/identity/wwwroot/10.9160c116c85362766b7f.js
+          echo "[OIDC-UI] Applied patched Identity External Providers JS from /root/uipath-config/10.9160c116c85362766b7f.js"
+        fi
+        exec /usr/local/bin/uipath-init-alb "$$@"
+      - --
     command: ["/usr/local/bin/uipath-suite"]
     init: true
     stop_grace_period: 25s
@@ -22,6 +31,10 @@ services:
       UIPATH_IDENTITY_PATH: ${UIPATH_IDENTITY_PATH:-/identity}
       UIPATH_CATALOG_PATH: ${UIPATH_CATALOG_PATH:-}
       UIPATH_URL_SYNC_MODE: ${UIPATH_URL_SYNC_MODE:-sync}
+      UIPATH_AUTO_SEED: ${UIPATH_AUTO_SEED:-true}
+      UIPATH_HOST_ADMIN_USERNAME: ${UIPATH_HOST_ADMIN_USERNAME:-labadmin}
+      UIPATH_HOST_ADMIN_PASSWORD: ${UIPATH_HOST_ADMIN_PASSWORD:-}
+      UIPATH_TENANT_ADMIN_PASSWORD: ${UIPATH_TENANT_ADMIN_PASSWORD:-}
       UIPATH_ALLOWED_DOMAIN_SUFFIX: ${UIPATH_ALLOWED_DOMAIN_SUFFIX:-}
       UIPATH_PREVIOUS_ORIGIN: ${UIPATH_PREVIOUS_ORIGIN:-}
       UIPATH_PRUNE_ORIGINS: ${UIPATH_PRUNE_ORIGINS:-}

@@ -35,8 +35,11 @@
     }
   },
   "TelemetrySettings": {
-    "Enabled": false,
+    "Enabled": true,
     "ApplicationName": "identity-service"
+  },
+  "ApplicationInsights": {
+    "ConnectionString": "InstrumentationKey=00000000-0000-0000-0000-000000000001;IngestionEndpoint=http://127.0.0.1:9/"
   },
   "NLog": {
     "targets": {
